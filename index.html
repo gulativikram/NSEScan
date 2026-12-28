@@ -1,0 +1,2338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScanNSE — 200-Day NSE EQ Screener, Fundamentals &amp; Valuation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOP BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('screener')">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xs">NSE</div>
+        <div>
+          <span class="text-lg font-bold text-slate-900">Scan<span class="text-indigo-600">NSE</span></span>
+          <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wide">EQ Bhavcopy + Screener.in</div>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 h-full">
+        <button data-tab="screener" onclick="switchTab('screener')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 cursor-pointer">Technical Screener</button>
+        <button data-tab="explore" onclick="switchTab('explore')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Explore Scans</button>
+        <button data-tab="myscans" onclick="switchTab('myscans')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">
+          My Scans <span id="my-scans-badge" class="ml-1 px-1.5 py-0.5 text-[11px] bg-slate-100 rounded-full">0</span>
+        </button>
+        <button data-tab="fundamentals" onclick="switchTab('fundamentals')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Fundamentals</button>
+        <button data-tab="valuation" onclick="switchTab('valuation')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Valuation</button>
+        <button data-tab="trade" onclick="switchTab('trade')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Trade</button>
+        <button data-tab="admin" onclick="switchTab('admin')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Admin Console</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('admin')" class="md:hidden px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg cursor-pointer">Admin</button>
+        <span id="data-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          No EOD Loaded
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- TECHNICAL SCREENER TAB -->
+    <section id="view-screener" class="space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
+          <span>Stock passes</span>
+          <select id="match-mode" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1 text-sm">
+            <option value="all">all</option>
+            <option value="any">any</option>
+          </select>
+          <span>of the below filters in</span>
+          <select id="segment-select" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1 text-sm">
+            <option value="Cash">Cash (All EQ)</option>
+            <option value="Nifty 50">Nifty 50</option>
+            <option value="Bank Nifty">Bank Nifty</option>
+            <option value="IT">IT</option>
+            <option value="Auto">Auto</option>
+            <option value="Pharma">Pharma</option>
+          </select>
+          <span>segment:</span>
+        </div>
+
+        <div class="p-5">
+          <div id="filter-rows-container" class="space-y-3"></div>
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="addFilterRow()" class="px-3.5 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer">+ Add Filter</button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="resetFilters()" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Reset</button>
+              <button onclick="openSaveModal('screener')" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Save Scan</button>
+              <button onclick="runScan()" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer">Run Scan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-base font-semibold text-slate-900">Scan Results</h2>
+            <span id="results-count-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 matches</span>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+              <span>RSI Col:</span>
+              <input id="col-rsi-period" type="number" min="1" max="200" value="14" onchange="updateColumnPeriods()" class="w-14 px-2 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+              <span>SMA A:</span>
+              <input id="col-sma1-period" type="number" min="1" max="250" value="20" onchange="updateColumnPeriods()" class="w-14 px-2 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+              <span>SMA B:</span>
+              <input id="col-sma2-period" type="number" min="1" max="250" value="50" onchange="updateColumnPeriods()" class="w-14 px-2 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+            </label>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <input id="search-input" type="text" oninput="renderResultsTable()" placeholder="Search symbol..." class="w-52 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            <button onclick="exportCSV()" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <th onclick="sortBy('symbol')" class="px-4 py-3 cursor-pointer">Symbol</th>
+                <th onclick="sortBy('days')" class="px-3 py-3 text-right cursor-pointer">Days</th>
+                <th onclick="sortBy('close')" class="px-4 py-3 text-right cursor-pointer">Close (₹)</th>
+                <th onclick="sortBy('pctChange')" class="px-4 py-3 text-right cursor-pointer">% Chg</th>
+                <th onclick="sortBy('volume')" class="px-4 py-3 text-right cursor-pointer">Volume</th>
+                <th onclick="sortBy('delivPer')" class="px-4 py-3 text-right cursor-pointer">Deliv %</th>
+                <th id="th-rsi" onclick="sortBy('rsiCol')" class="px-4 py-3 text-right cursor-pointer">RSI(14)</th>
+                <th id="th-sma1" onclick="sortBy('sma1Col')" class="px-4 py-3 text-right cursor-pointer">SMA(20)</th>
+                <th id="th-sma2" onclick="sortBy('sma2Col')" class="px-4 py-3 text-right cursor-pointer">SMA(50)</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLORE TAB -->
+    <section id="view-explore" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4"></section>
+
+    <!-- MY SCANS TAB -->
+    <section id="view-myscans" class="hidden space-y-4">
+      <div id="myscans-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- FUNDAMENTALS TAB (Clean view; uploads moved to Admin Console) -->
+    <section id="view-fundamentals" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Company Fundamental Data (Screener.in)</h2>
+            <div id="fund-meta" class="text-xs font-semibold text-indigo-700 mt-0.5">No fundamental files loaded yet.</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="fund-search" type="text" oninput="renderFundamentalsView()" placeholder="Search symbol or company..." class="w-full sm:w-64 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            <span id="fund-count-badge" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 companies</span>
+            <button onclick="switchTab('admin')" class="px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer">Upload in Admin</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <th class="px-4 py-3">Symbol</th>
+                <th class="px-3 py-3 text-right">Mkt Cap (Cr)</th>
+                <th class="px-3 py-3 text-right">CMP (₹)</th>
+                <th class="px-3 py-3 text-right">Implied P/E (P13)</th>
+                <th class="px-3 py-3 text-right">TTC P/E (P14)</th>
+                <th class="px-3 py-3 text-right">ROE %</th>
+                <th class="px-3 py-3 text-right">Debt/Eq</th>
+                <th class="px-3 py-3 text-right">Sales Gr %</th>
+                <th class="px-3 py-3 text-right">Profit Gr %</th>
+                <th class="px-3 py-3">Action (P16)</th>
+                <th class="px-3 py-3">Uploaded</th>
+              </tr>
+            </thead>
+            <tbody id="fund-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VALUATION TAB -->
+    <section id="view-valuation" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Valuation Model</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Back-calculates <code>P13 = Bhavcopy Close / TTM EPS</code>, averages historical P&amp;L Row 14 (excl. Trailing/Best/Worst Case) for <code>P14</code>, and computes <code>P16</code> Action.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <select id="val-symbol-select" onchange="renderValuationSection()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold"></select>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
+            <input id="val-auto-pe" type="checkbox" checked onchange="renderValuationSection()" class="rounded border-slate-300 text-indigo-600" />
+            <span>Auto-imply P13 from Bhavcopy</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <span>Fallback P/E (P13):</span>
+            <input id="val-pit-pe" type="number" step="0.1" value="12.3" oninput="renderValuationSection()" class="w-20 px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </label>
+        </div>
+      </div>
+      <div id="valuation-cards" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+      <div id="valuation-table" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 overflow-x-auto"></div>
+    </section>
+
+    <!-- TRADE TAB -->
+    <section id="view-trade" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
+            <span>Trade passes</span>
+            <select id="trade-match-mode" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1 text-sm">
+              <option value="all">all</option>
+              <option value="any">any</option>
+            </select>
+            <span>technical filters in</span>
+            <select id="trade-segment-select" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1 text-sm">
+              <option value="Cash">Cash (All EQ)</option>
+              <option value="Nifty 50">Nifty 50</option>
+              <option value="Bank Nifty">Bank Nifty</option>
+              <option value="IT">IT</option>
+              <option value="Auto">Auto</option>
+              <option value="Pharma">Pharma</option>
+            </select>
+            <span>segment</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Valuation: Action</span>
+            <div id="trade-action-checkboxes" class="flex flex-wrap items-center gap-2"></div>
+            <button type="button" onclick="setAllTradeActions(true)" class="px-2 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md cursor-pointer">All</button>
+            <button type="button" onclick="setAllTradeActions(false)" class="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">Clear</button>
+          </div>
+        </div>
+
+        <div class="p-5">
+          <div id="trade-filter-rows-container" class="space-y-3"></div>
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="addTradeFilterRow()" class="px-3.5 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer">+ Add Filter</button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="resetTradeFilters()" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Reset</button>
+              <button onclick="openSaveModal('trade')" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Save Filter</button>
+              <button onclick="runTradeFilter()" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer">Apply &amp; Run Trade Filter</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-base font-semibold text-slate-900">Trade Candidates</h2>
+            <span id="trade-count-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 matches</span>
+            <span id="trade-bhavcopy-date-label" class="text-xs font-medium text-slate-500">Bhavcopy EOD: None</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="trade-search-input" type="text" oninput="renderTradeTable()" placeholder="Search symbol or action..." class="w-60 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            <button onclick="exportTradeCSV()" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
+            <button id="trade-pdf-btn" onclick="downloadTradePDFWithDate()" class="px-3 py-1.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer">Download PDF (No EOD)</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <th onclick="sortTradeBy('symbol')" class="px-4 py-3 cursor-pointer">Symbol</th>
+                <th onclick="sortTradeBy('action')" class="px-4 py-3 cursor-pointer">Valuation Action</th>
+                <th onclick="sortTradeBy('pitPE')" class="px-4 py-3 text-right cursor-pointer">Point in Time PE</th>
+                <th onclick="sortTradeBy('ttcPE')" class="px-4 py-3 text-right cursor-pointer">TTC PE</th>
+                <th onclick="sortTradeBy('pitPrice')" class="px-4 py-3 text-right cursor-pointer">PIT Price</th>
+                <th onclick="sortTradeBy('ttcPrice')" class="px-4 py-3 text-right cursor-pointer">TTC Price</th>
+              </tr>
+            </thead>
+            <tbody id="trade-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN CONSOLE TAB -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- Batch Bhavcopy Upload -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div id="drop-zone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors">
+          <div>
+            <h1 class="text-base font-bold text-slate-900">Admin Console — Batch Upload NSE Bhavcopy Files</h1>
+            <p class="text-xs text-slate-500 mt-1">
+              Select all <code>DDMMYYYY.csv</code> (or <code>.zip</code>) files in one shot. Only <strong>SERIES = EQ</strong> rows are kept.
+            </p>
+            <div id="history-meta" class="text-xs font-semibold text-indigo-700 mt-2">Ready to import.</div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <label class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer shadow-xs">
+              Select Multiple Files
+              <input id="bhavcopy-input" type="file" accept=".csv,.zip,text/csv" multiple class="hidden" onchange="handleBatchFiles(this.files); this.value='';" />
+            </label>
+            <button onclick="clearDatabase()" class="px-3.5 py-2 text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer">
+              Clear DB
+            </button>
+          </div>
+        </div>
+
+        <div id="progress-wrap" class="hidden">
+          <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+            <span id="progress-label">Processing...</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+            <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bhavcopy Upload Calendar (Green = Uploaded) -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Bhavcopy Upload Calendar</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Green dates indicate Bhavcopy EQ data is present in the store. Click a green date to inspect coverage.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="shiftCalendarMonth(-1)" class="px-3 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">← Prev</button>
+            <span id="cal-month-label" class="px-3 py-1.5 text-sm font-bold text-slate-800 min-w-[140px] text-center"></span>
+            <button type="button" onclick="shiftCalendarMonth(1)" class="px-3 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Next →</button>
+            <button type="button" onclick="jumpCalendarToLatest()" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 cursor-pointer">Latest</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Bhavcopy Uploaded</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-100 border border-slate-200 inline-block"></span> Not Uploaded / Holiday</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded ring-2 ring-indigo-600 bg-emerald-50 inline-block"></span> Latest EOD Date</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold uppercase text-slate-400">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="bhavcopy-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+        <div id="calendar-date-detail" class="text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+          Select a green date to view EQ symbol count for that trading session.
+        </div>
+      </div>
+
+      <!-- Split Grid: Screener.in Fundamentals Upload & Symbol Mapping -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Section A: Screener.in Fundamentals Upload -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Screener.in Fundamentals Upload</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Upload Screener.in <code>.xlsx</code> or <code>.csv</code> workbooks in bulk. Upload date is captured per record.
+            </p>
+            <div id="admin-fund-meta" class="text-xs font-semibold text-indigo-700 mt-2">No fundamental files loaded yet.</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer shadow-xs">
+              Upload .xlsx / .csv
+              <input id="fund-input" type="file" accept=".xlsx,.csv,text/csv" multiple class="hidden" onchange="handleFundamentalFiles(this.files); this.value='';" />
+            </label>
+            <button onclick="clearFundamentals()" class="px-3.5 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 cursor-pointer">Clear</button>
+          </div>
+        </div>
+
+        <!-- Section B: Symbol Mapping -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Symbol Mapping</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Manage normalized company-to-NSE symbol mappings, CSV import/export, and default overrides separately from fundamentals.
+            </p>
+            <div id="admin-map-meta" class="text-xs font-semibold text-slate-600 mt-2">0 mappings configured.</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="openMappingModal()" class="px-4 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 cursor-pointer">Open Symbol Map</button>
+            <button onclick="exportSymbolMappingsCSV()" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fundamentals Bulk Upload Progress & Log -->
+      <div id="fund-progress-wrap" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+        <div class="flex justify-between text-xs font-medium text-slate-600">
+          <span id="fund-progress-label">Processing fundamentals...</span>
+          <span id="fund-progress-pct">0%</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="fund-progress-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-150" style="width:0%"></div>
+        </div>
+        <div id="fund-upload-log" class="text-xs text-slate-600 max-h-40 overflow-y-auto bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SAVE / EDIT MODAL -->
+  <div id="save-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
+      <h3 class="text-base font-semibold">Save Scan</h3>
+      <input id="save-scan-name" type="text" placeholder="Scan name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+      <div id="save-scan-preview" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2.5"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSaveModal()" class="px-3 py-1.5 text-sm border rounded-lg cursor-pointer">Cancel</button>
+        <button onclick="confirmSaveScan()" class="px-4 py-1.5 text-sm font-semibold text-white bg-indigo-600 rounded-lg cursor-pointer">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYMBOL DETAIL MODAL -->
+  <div id="chart-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b flex items-center justify-between gap-3">
+        <div>
+          <span id="modal-symbol" class="text-lg font-bold"></span>
+          <span id="modal-price" class="ml-3 text-base font-semibold text-indigo-700"></span>
+        </div>
+        <button onclick="closeChartModal()" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <div class="px-5 bg-white border-b flex flex-wrap gap-1 text-xs font-semibold">
+        <button data-mtab="overview" onclick="switchModalTab('overview')" class="mtab px-3.5 py-2.5 border-b-2 border-indigo-600 text-indigo-600 cursor-pointer">Chart &amp; Ratios</button>
+        <button data-mtab="pnl" onclick="switchModalTab('pnl')" class="mtab px-3.5 py-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Profit &amp; Loss</button>
+        <button data-mtab="quarters" onclick="switchModalTab('quarters')" class="mtab px-3.5 py-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Quarters</button>
+        <button data-mtab="bs" onclick="switchModalTab('bs')" class="mtab px-3.5 py-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Balance Sheet</button>
+        <button data-mtab="cf" onclick="switchModalTab('cf')" class="mtab px-3.5 py-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Cash Flow</button>
+        <button data-mtab="valuation" onclick="switchModalTab('valuation')" class="mtab px-3.5 py-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Valuation</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1">
+        <div id="mtab-overview" class="space-y-4">
+          <canvas id="stock-chart-canvas" class="w-full h-72 block border border-slate-200 rounded-xl bg-white"></canvas>
+          <div id="modal-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+          <div id="modal-fund-box" class="hidden border-t pt-3 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Key Ratios (from Data Sheet &amp; P&amp;L)</div>
+            <div id="modal-fund-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"></div>
+          </div>
+        </div>
+        <div id="mtab-pnl" class="hidden overflow-x-auto"></div>
+        <div id="mtab-quarters" class="hidden overflow-x-auto"></div>
+        <div id="mtab-bs" class="hidden overflow-x-auto"></div>
+        <div id="mtab-cf" class="hidden overflow-x-auto"></div>
+        <div id="mtab-valuation" class="hidden space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYMBOL MAPPING MODAL -->
+  <div id="mapping-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Company Name → NSE Symbol Mapping</h3>
+          <p class="text-xs text-slate-500">Normalized uppercase names (no periods) map to Bhavcopy EQ symbols.</p>
+        </div>
+        <button onclick="closeMappingModal()" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="map-company-input" type="text" placeholder="Company Name (e.g. HINDUSTAN UNILEVER LTD)" class="sm:col-span-7 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          <input id="map-symbol-input" type="text" placeholder="NSE Symbol (e.g. HINDUNILVR)" class="sm:col-span-3 px-3 py-2 text-sm border border-slate-300 rounded-lg uppercase" />
+          <button onclick="upsertSymbolMapping()" class="sm:col-span-2 px-3 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer">Save</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <input id="map-search-input" type="text" oninput="renderMappingTable()" placeholder="Filter mappings..." class="w-60 px-3 py-1.5 border border-slate-300 rounded-lg" />
+          <div class="flex items-center gap-2">
+            <button onclick="exportSymbolMappingsCSV()" class="px-3 py-1.5 border rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
+            <label class="px-3 py-1.5 border rounded-lg hover:bg-slate-50 cursor-pointer">
+              Import CSV
+              <input type="file" accept=".csv,text/csv" class="hidden" onchange="importSymbolMappingsCSV(this.files); this.value='';" />
+            </label>
+            <button onclick="resetSymbolMappings()" class="px-3 py-1.5 text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 cursor-pointer">Reset Defaults</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                <th class="px-4 py-2.5">Normalized Company Name</th>
+                <th class="px-4 py-2.5">NSE Symbol</th>
+                <th class="px-4 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="mapping-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-lg"></div>
+
+  <script>
+    const DB_NAME = 'ScanNSE_BhavcopyDB_v2';
+    const STORE_NAME = 'bars';
+    const FUND_STORE = 'fundamentals';
+    const SCANS_KEY = 'scannse_saved_scans_v3';
+    const TRADE_FILTERS_KEY = 'scannse_saved_trade_filters_v1';
+    const FUND_STORE_KEY = 'scannse_fundamentals_v5';
+    const FUND_META_KEY = 'scannse_fundamentals_meta_v1';
+
+    const INDEX_SYMBOLS = {
+      'Nifty 50': ['RELIANCE','TCS','HDFCBANK','INFY','ICICIBANK','SBIN','BHARTIARTL','ITC','LT','KOTAKBANK','AXISBANK','HINDUNILVR','TATAMOTORS','MARUTI','SUNPHARMA','TITAN','ASIANPAINT','BAJFINANCE','WIPRO','HCLTECH','NTPC','POWERGRID','TATASTEEL','ADANIENT','ULTRACEMCO','M&M','DRREDDY','CIPLA','ONGC','COALINDIA'],
+      'Bank Nifty': ['HDFCBANK','ICICIBANK','SBIN','KOTAKBANK','AXISBANK'],
+      'IT': ['TCS','INFY','WIPRO','HCLTECH'],
+      'Auto': ['TATAMOTORS','MARUTI','M&M'],
+      'Pharma': ['SUNPHARMA','DRREDDY','CIPLA'],
+    };
+
+    const NAME_TO_SYMBOL = {
+      'ACC LTD': 'ACC',
+      'ASIAN PAINTS LTD': 'ASIANPAINT',
+      'RELIANCE INDUSTRIES LTD': 'RELIANCE',
+      'TATA CONSULTANCY SERVICES LTD': 'TCS',
+      'HDFC BANK LTD': 'HDFCBANK',
+      'INFOSYS LTD': 'INFY',
+      'ICICI BANK LTD': 'ICICIBANK',
+      'STATE BANK OF INDIA': 'SBIN',
+      'TATA MOTORS LTD': 'TATAMOTORS',
+      'SUN PHARMACEUTICAL INDUSTRIES LTD': 'SUNPHARMA',
+    };
+
+    const INDICATORS = [
+      { key: 'close', label: 'Close' }, { key: 'open', label: 'Open' }, { key: 'high', label: 'High' },
+      { key: 'low', label: 'Low' }, { key: 'pctChange', label: '% Change' }, { key: 'volume', label: 'Volume' },
+      { key: 'delivPer', label: 'Delivery %' }, { key: 'rsi', label: 'RSI (Custom)' }, { key: 'sma', label: 'SMA (Custom)' },
+      { key: 'ema20', label: 'EMA(20)' }, { key: 'macd', label: 'MACD' },
+    ];
+    const OPERATORS = [
+      { key: 'gt', label: 'Greater than' }, { key: 'lt', label: 'Less than' },
+      { key: 'gte', label: 'Greater or equal' }, { key: 'lte', label: 'Less or equal' },
+      { key: 'cross_above', label: 'Crossed above' }, { key: 'cross_below', label: 'Crossed below' },
+    ];
+    const PRESET_SCANS = [
+      { title: 'RSI(5) Oversold (< 25)', segment: 'Cash', matchMode: 'all', filters: [{ left: 'rsi', leftPeriod: 5, op: 'lt', rightType: 'number', rightValue: '25', rightPeriod: 14, enabled: true }] },
+      { title: 'RSI(8) Bullish (> 60)', segment: 'Cash', matchMode: 'all', filters: [{ left: 'rsi', leftPeriod: 8, op: 'gt', rightType: 'number', rightValue: '60', rightPeriod: 14, enabled: true }] },
+      { title: 'SMA(20) > SMA(200)', segment: 'Cash', matchMode: 'all', filters: [{ left: 'sma', leftPeriod: 20, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 200, enabled: true }] },
+    ];
+
+    function defaultPeriodFor(key) { return key === 'sma' ? 20 : 14; }
+    function isLookbackIndicator(key) { return key === 'rsi' || key === 'sma'; }
+    function clampPeriod(p, fallback = 14) {
+      const n = parseInt(p, 10);
+      return Number.isNaN(n) || n < 1 ? fallback : Math.min(n, 250);
+    }
+
+    function formatUploadTimestamp(isoOrDate = new Date()) {
+      const dt = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+      if (Number.isNaN(dt.getTime())) return String(isoOrDate || '-');
+      return dt.toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+      });
+    }
+
+    function formatShortUploadDate(isoOrDate) {
+      if (!isoOrDate) return '-';
+      const dt = new Date(isoOrDate);
+      if (Number.isNaN(dt.getTime())) return String(isoOrDate);
+      return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    let STOCKS = [];
+    let memoryBarsMap = new Map();
+    let indicatorCache = new Map();
+    let FUNDAMENTALS = {};
+    let lastFundUploadInfo = null;
+    let activeModalSymbol = null;
+    let uploadedDateCounts = new Map();
+    let latestUploadedDate = '';
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+
+    let filters = [
+      { id: 1, left: 'sma', leftPeriod: 20, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 200, enabled: true },
+      { id: 2, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '70', rightPeriod: 14, enabled: true },
+    ];
+    let nextFilterId = 3;
+    let filteredStocks = [];
+    let sortConfig = { key: 'delivPer', dir: 'desc' };
+    let colPeriods = { rsi: 14, sma1: 20, sma2: 50 };
+
+    const TRADE_ACTION_OPTIONS = [
+      'Safe to Long',
+      'Safe to Short',
+      'PE Expansion / Go with Price Action',
+      'PE Contraction / Go with Price Action',
+      'No Valuation Data',
+    ];
+    let selectedTradeActions = new Set(TRADE_ACTION_OPTIONS);
+    let tradeFilters = [];
+    let nextTradeFilterId = 1;
+    let tradeResults = [];
+    let tradeSortConfig = { key: 'symbol', dir: 'asc' };
+
+    function updateTradeBhavcopyHeader() {
+      const lbl = document.getElementById('trade-bhavcopy-date-label');
+      const btn = document.getElementById('trade-pdf-btn');
+      const dateStr = latestUploadedDate || 'No EOD';
+      if (lbl) lbl.textContent = latestUploadedDate ? `Bhavcopy EOD: ${latestUploadedDate}` : 'Bhavcopy EOD: None';
+      if (btn) btn.textContent = `Download PDF (${dateStr})`;
+    }
+
+    function renderTradeActionOptions() {
+      const box = document.getElementById('trade-action-checkboxes');
+      if (!box) return;
+      box.innerHTML = TRADE_ACTION_OPTIONS.map((act, idx) => {
+        const checked = selectedTradeActions.has(act) ? 'checked' : '';
+        return `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="trade-act-${idx}" ${checked} onchange="toggleTradeActionSelection('${act.replace(/'/g, "\\'")}')" class="rounded border-slate-300 text-indigo-600 cursor-pointer" />
+            <span>${act}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleTradeActionSelection(action) {
+      if (selectedTradeActions.has(action)) selectedTradeActions.delete(action);
+      else selectedTradeActions.add(action);
+      runTradeFilter();
+    }
+
+    function setAllTradeActions(selectAll) {
+      selectedTradeActions = selectAll ? new Set(TRADE_ACTION_OPTIONS) : new Set();
+      renderTradeActionOptions();
+      runTradeFilter();
+    }
+
+    // --- Bhavcopy Calendar ---
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function formatIsoDate(y, m, d) { return `${y}-${pad2(m + 1)}-${pad2(d)}`; }
+
+    function rebuildCalendarDateIndex(symbolMap) {
+      const map = new Map();
+      let latest = '';
+      for (const bars of symbolMap.values()) {
+        for (const b of (bars || [])) {
+          if (!b?.date || b.date === '0000-00-00') continue;
+          map.set(b.date, (map.get(b.date) || 0) + 1);
+          if (b.date > latest) latest = b.date;
+        }
+      }
+      uploadedDateCounts = map;
+      latestUploadedDate = latest;
+      if (latest) {
+        const parts = latest.split('-').map(Number);
+        if (parts.length === 3 && parts[0] && parts[1]) {
+          calYear = parts[0];
+          calMonth = parts[1] - 1;
+        }
+      }
+      updateTradeBhavcopyHeader();
+      renderBhavcopyCalendar();
+    }
+
+    function shiftCalendarMonth(delta) {
+      const dt = new Date(calYear, calMonth + delta, 1);
+      calYear = dt.getFullYear();
+      calMonth = dt.getMonth();
+      renderBhavcopyCalendar();
+    }
+
+    function jumpCalendarToLatest() {
+      if (!latestUploadedDate) { showToast('No Bhavcopy dates loaded'); return; }
+      const [y, m] = latestUploadedDate.split('-').map(Number);
+      calYear = y;
+      calMonth = m - 1;
+      renderBhavcopyCalendar();
+      inspectCalendarDate(latestUploadedDate);
+    }
+
+    function inspectCalendarDate(iso) {
+      const count = uploadedDateCounts.get(iso) || 0;
+      const el = document.getElementById('calendar-date-detail');
+      if (!el) return;
+      if (count > 0) {
+        el.innerHTML = `<span class="font-bold text-emerald-700">${iso}</span> — Bhavcopy uploaded (${count.toLocaleString('en-IN')} EQ symbols).`;
+      } else {
+        el.innerHTML = `<span class="font-bold text-slate-700">${iso}</span> — No Bhavcopy data uploaded for this date.`;
+      }
+    }
+
+    function renderBhavcopyCalendar() {
+      const grid = document.getElementById('bhavcopy-calendar-grid');
+      const label = document.getElementById('cal-month-label');
+      if (!grid || !label) return;
+
+      const monthName = new Date(calYear, calMonth, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      label.textContent = monthName;
+
+      const firstDow = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) {
+        cells.push(`<div class="h-12 rounded-lg bg-transparent"></div>`);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = formatIsoDate(calYear, calMonth, day);
+        const count = uploadedDateCounts.get(iso) || 0;
+        const isUploaded = count > 0;
+        const isLatest = iso === latestUploadedDate;
+
+        const cls = isUploaded
+          ? `bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600 font-semibold ${isLatest ? 'ring-2 ring-indigo-600 ring-offset-1' : ''}`
+          : `bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200/70 ${isLatest ? 'ring-2 ring-indigo-600' : ''}`;
+
+        cells.push(`
+          <button type="button" onclick="inspectCalendarDate('${iso}')" title="${iso}: ${isUploaded ? count + ' EQ symbols' : 'Not uploaded'}"
+            class="h-12 rounded-lg border flex flex-col items-center justify-center transition cursor-pointer ${cls}">
+            <span class="text-xs leading-none">${day}</span>
+            ${isUploaded ? `<span class="text-[9px] opacity-90 mt-1 leading-none">${count}</span>` : ''}
+          </button>
+        `);
+      }
+
+      grid.innerHTML = cells.join('');
+    }
+
+    // --- IndexedDB (v2 with bars + fundamentals) ---
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(DB_NAME, 2);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'symbol' });
+          if (!db.objectStoreNames.contains(FUND_STORE)) db.createObjectStore(FUND_STORE, { keyPath: 'symbol' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function loadAllSymbolsFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveSymbolsMapToDB(symbolMap) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        for (const [symbol, bars] of symbolMap.entries()) store.put({ symbol, bars });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function saveFundamentalsToDB(fundObj) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FUND_STORE, 'readwrite');
+        const store = tx.objectStore(FUND_STORE);
+        for (const rec of Object.values(fundObj)) {
+          if (rec && rec.symbol) store.put(rec);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function loadFundamentalsFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FUND_STORE, 'readonly');
+        const req = tx.objectStore(FUND_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function clearDatabase() {
+      memoryBarsMap.clear(); indicatorCache.clear();
+      try { const db = await openDB(); db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).clear(); } catch (_) {}
+      STOCKS = []; filteredStocks = [];
+      rebuildCalendarDateIndex(memoryBarsMap);
+      renderResultsTable(); renderFundamentalsView(); renderValuationSection(); runTradeFilter();
+      document.getElementById('history-meta').textContent = 'Database cleared.';
+      document.getElementById('data-status-badge').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>No EOD Loaded';
+      const detail = document.getElementById('calendar-date-detail');
+      if (detail) detail.textContent = 'Select a green date to view EQ symbol count for that trading session.';
+      showToast('Cleared EOD data');
+    }
+
+    // --- Bhavcopy Parsing ---
+    function extractDateFromFilename(filename) {
+      const base = filename.replace(/\.(zip|csv)$/i, '');
+      const months = { JAN:'01',FEB:'02',MAR:'03',APR:'04',MAY:'05',JUN:'06',JUL:'07',AUG:'08',SEP:'09',OCT:'10',NOV:'11',DEC:'12' };
+      let m = base.match(/(\d{2})(\d{2})(20\d{2})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      m = base.match(/(20\d{2})[-_](\d{2})[-_](\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      m = base.match(/(\d{2})[-_](\d{2})[-_](20\d{2})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      m = base.toUpperCase().match(/(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(20\d{2})/);
+      if (m) return `${m[3]}-${months[m[2]]}-${m[1]}`;
+      return '';
+    }
+    function parseNum(v) {
+      if (v == null || v === '') return 0;
+      const clean = String(v).replace(/"/g, '').replace(/,/g, '').trim();
+      if (!clean || clean === '-') return 0;
+      const n = parseFloat(clean);
+      return Number.isNaN(n) ? 0 : n;
+    }
+    function splitCSVLine(row) {
+      const out = []; let cur = ''; let q = false;
+      for (const ch of row) {
+        if (ch === '"') q = !q;
+        else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+    function parseCSVText(text, fallbackDate) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map(h => h.replace(/"/g, '').trim().toUpperCase());
+      const findCol = (names) => names.map(n => headers.indexOf(n)).find(i => i >= 0) ?? -1;
+
+      const cSym = findCol(['SYMBOL', 'TCKRSYMB']);
+      const cSer = findCol(['SERIES', 'SCTYSRS']);
+      const cDate = findCol(['DATE1', 'TRADDT', 'TIMESTAMP']);
+      const cPrev = findCol(['PREV_CLOSE', 'PRVSCLSGPRIC', 'PREVCLOSE']);
+      const cOpen = findCol(['OPEN_PRICE', 'OPNPRIC', 'OPEN']);
+      const cHigh = findCol(['HIGH_PRICE', 'HGHPRIC', 'HIGH']);
+      const cLow = findCol(['LOW_PRICE', 'LWPRIC', 'LOW']);
+      const cClose = findCol(['CLOSE_PRICE', 'CLSPRIC', 'CLOSE']);
+      const cVol = findCol(['TTL_TRD_QNTY', 'TTLTRADGVOL', 'TOTTRDQTY']);
+      const cDelivPer = findCol(['DELIV_PER']);
+      if (cSym < 0 || cClose < 0) return [];
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const series = cSer >= 0 ? cols[cSer].replace(/"/g, '').trim().toUpperCase() : '';
+        if (series !== 'EQ') continue;
+        const symbol = cols[cSym].replace(/"/g, '').trim().toUpperCase();
+        const close = parseNum(cols[cClose]);
+        if (!symbol || !close) continue;
+        const date = fallbackDate || (cDate >= 0 ? cols[cDate].replace(/"/g, '').trim() : '0000-00-00');
+        rows.push({
+          symbol, date,
+          prevClose: cPrev >= 0 ? parseNum(cols[cPrev]) : close,
+          open: cOpen >= 0 ? parseNum(cols[cOpen]) : close,
+          high: cHigh >= 0 ? parseNum(cols[cHigh]) : close,
+          low: cLow >= 0 ? parseNum(cols[cLow]) : close,
+          close,
+          volume: cVol >= 0 ? Math.round(parseNum(cols[cVol])) : 0,
+          delivPer: cDelivPer >= 0 ? parseNum(cols[cDelivPer]) : 0,
+        });
+      }
+      return rows;
+    }
+
+    async function handleBatchFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const wrap = document.getElementById('progress-wrap');
+      const bar = document.getElementById('progress-bar');
+      const label = document.getElementById('progress-label');
+      const pctEl = document.getElementById('progress-pct');
+      wrap.classList.remove('hidden'); bar.style.width = '3%'; pctEl.textContent = '0%';
+
+      try {
+        const symbolMap = new Map(memoryBarsMap);
+        try { const existing = await loadAllSymbolsFromDB(); existing.forEach(item => symbolMap.set(item.symbol, item.bars || [])); } catch (_) {}
+
+        let totalEqRows = 0;
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const fileDate = extractDateFromFilename(file.name);
+          const pct = Math.round(((i + 1) / files.length) * 100);
+          label.textContent = `Reading ${i + 1}/${files.length}: ${file.name}`;
+          pctEl.textContent = `${pct}%`; bar.style.width = `${pct}%`;
+
+          let parsed = [];
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            if (typeof JSZip === 'undefined') throw new Error('JSZip not loaded');
+            const zip = await JSZip.loadAsync(file);
+            for (const entry of Object.values(zip.files)) {
+              if (!entry.dir && entry.name.toLowerCase().endsWith('.csv')) {
+                const d = extractDateFromFilename(entry.name) || fileDate;
+                parsed.push(...parseCSVText(await entry.async('string'), d));
+              }
+            }
+          } else {
+            parsed = parseCSVText(await file.text(), fileDate);
+          }
+
+          totalEqRows += parsed.length;
+          for (const r of parsed) {
+            let arr = symbolMap.get(r.symbol);
+            if (!arr) { arr = []; symbolMap.set(r.symbol, arr); }
+            const idx = arr.findIndex(b => b.date === r.date);
+            const clean = { date: r.date, prevClose: r.prevClose, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume, delivPer: r.delivPer };
+            if (idx >= 0) arr[idx] = clean; else arr.push(clean);
+          }
+          if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
+        }
+
+        for (const [sym, arr] of symbolMap.entries()) {
+          arr.sort((a, b) => a.date.localeCompare(b.date));
+          if (arr.length > 260) symbolMap.set(sym, arr.slice(-260));
+        }
+        memoryBarsMap = symbolMap;
+        indicatorCache.clear();
+        let persisted = true;
+        try { await saveSymbolsMapToDB(symbolMap); } catch (_) { persisted = false; }
+
+        rebuildStocksFromMap(symbolMap, persisted);
+        rebuildCalendarDateIndex(symbolMap);
+        renderFundamentalsView();
+        renderValuationSection();
+        bar.style.width = '100%'; pctEl.textContent = '100%';
+        label.textContent = `Done: ${totalEqRows.toLocaleString('en-IN')} EQ rows imported.`;
+        showToast(`Imported ${totalEqRows.toLocaleString('en-IN')} EQ rows`);
+      } catch (err) {
+        label.textContent = `Error: ${err.message || err}`;
+        showToast(`Import failed: ${err.message || 'error'}`);
+      }
+    }
+
+    // --- Dynamic SMA / RSI ---
+    function smaAt(closes, endIdx, period) {
+      if (!closes.length) return 0;
+      const slice = closes.slice(Math.max(0, endIdx - period + 1), endIdx + 1);
+      return slice.reduce((a, b) => a + b, 0) / slice.length;
+    }
+    function computeRmaSeries(values, length) {
+      const len = Math.max(1, parseInt(length, 10) || 14);
+      const out = new Array(values.length).fill(null);
+      if (!values.length) return out;
+      const validIndices = [];
+      for (let i = 0; i < values.length; i++) {
+        if (values[i] != null && !Number.isNaN(values[i])) validIndices.push(i);
+      }
+      if (validIndices.length < len) return out;
+      let sum = 0;
+      for (let k = 0; k < len; k++) sum += values[validIndices[k]];
+      const seedPos = len - 1;
+      const seedIdx = validIndices[seedPos];
+      let prevRma = sum / len;
+      out[seedIdx] = prevRma;
+      for (let k = seedPos + 1; k < validIndices.length; k++) {
+        const idx = validIndices[k];
+        prevRma = (prevRma * (len - 1) + values[idx]) / len;
+        out[idx] = prevRma;
+      }
+      let lastRma = prevRma;
+      for (let i = seedIdx; i < values.length; i++) {
+        if (out[i] == null) out[i] = lastRma;
+        else lastRma = out[i];
+      }
+      return out;
+    }
+    function computeRsiSeries(closes, length) {
+      const len = clampPeriod(length, 14);
+      const n = closes.length;
+      const out = new Array(n).fill(null);
+      if (n <= len) return out;
+      const upRaw = new Array(n).fill(null);
+      const downRaw = new Array(n).fill(null);
+      for (let i = 1; i < n; i++) {
+        const change = closes[i] - closes[i - 1];
+        upRaw[i] = change > 0 ? change : 0;
+        downRaw[i] = change < 0 ? -change : 0;
+      }
+      const upRma = computeRmaSeries(upRaw, len);
+      const downRma = computeRmaSeries(downRaw, len);
+      for (let i = 0; i < n; i++) {
+        const up = upRma[i], down = downRma[i];
+        if (up == null || down == null) { out[i] = null; continue; }
+        const rawRsi = down === 0 ? 100 : up === 0 ? 0 : 100 - (100 / (1 + up / down));
+        out[i] = +rawRsi.toFixed(4);
+      }
+      return out;
+    }
+    function emaSeries(vals, p) {
+      const k = 2 / (p + 1), out = [];
+      vals.forEach((v, i) => out.push(i === 0 ? v : v * k + out[i - 1] * (1 - k)));
+      return out;
+    }
+    function getDynamicMetric(stock, key, period) {
+      const p = clampPeriod(period, defaultPeriodFor(key));
+      if (key === 'rsi') {
+        const seriesKey = `${stock.symbol}|rsiSeries|${p}`;
+        let series = indicatorCache.get(seriesKey);
+        if (!series) {
+          series = computeRsiSeries(stock.bars.map(b => b.close), p);
+          indicatorCache.set(seriesKey, series);
+        }
+        const lastIdx = series.length - 1;
+        const prevIdx = Math.max(0, lastIdx - 1);
+        const curRaw = series[lastIdx], prevRaw = series[prevIdx];
+        return { cur: curRaw == null ? 50 : +curRaw.toFixed(2), prev: prevRaw == null ? 50 : +prevRaw.toFixed(2), curExact: curRaw, prevExact: prevRaw, series };
+      }
+      const cacheKey = `${stock.symbol}|${key}|${p}`;
+      let entry = indicatorCache.get(cacheKey);
+      if (!entry) {
+        const closes = stock.bars.map(b => b.close);
+        const lastIdx = closes.length - 1;
+        entry = { cur: +smaAt(closes, lastIdx, p).toFixed(2), prev: +smaAt(closes, Math.max(0, lastIdx - 1), p).toFixed(2) };
+        indicatorCache.set(cacheKey, entry);
+      }
+      return entry;
+    }
+
+    function rebuildStocksFromMap(symbolMap, persisted = true) {
+      const dates = new Set();
+      let latestDate = '';
+      const built = [];
+      for (const [symbol, bars] of symbolMap.entries()) {
+        if (!bars.length) continue;
+        bars.forEach(b => dates.add(b.date));
+        const closes = bars.map(b => b.close);
+        const last = bars[bars.length - 1];
+        const prevBar = bars[bars.length - 2] || last;
+        if (last.date > latestDate) latestDate = last.date;
+        const ema20Arr = emaSeries(closes, 20);
+        const ema12Arr = emaSeries(closes, 12);
+        const ema26Arr = emaSeries(closes, 26);
+        const segs = ['Cash'];
+        Object.entries(INDEX_SYMBOLS).forEach(([seg, list]) => { if (list.includes(symbol)) segs.push(seg); });
+        const base = last.prevClose || prevBar.close || last.close;
+        const pctChange = base ? +(((last.close - base) / base) * 100).toFixed(2) : 0;
+        built.push({
+          symbol, bars, days: bars.length, segments: segs,
+          close: last.close, open: last.open, high: last.high, low: last.low,
+          lastDate: last.date, pctChange, volume: last.volume, delivPer: last.delivPer,
+          ema20: +ema20Arr[ema20Arr.length - 1].toFixed(2),
+          macd: +(ema12Arr[ema12Arr.length - 1] - ema26Arr[ema26Arr.length - 1]).toFixed(2),
+          history: bars.slice(-30), prev: { close: prevBar.close },
+        });
+      }
+      STOCKS = built;
+      latestUploadedDate = latestDate || latestUploadedDate;
+      const badge = document.getElementById('data-status-badge');
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${dates.size} Days • ${latestDate}`;
+      document.getElementById('history-meta').textContent = `${STOCKS.length.toLocaleString('en-IN')} EQ stocks • ${dates.size} dates • Latest: ${latestDate}${persisted ? ' (IndexedDB)' : ' (in-memory)'}`;
+      updateTradeBhavcopyHeader();
+      runScan();
+      runTradeFilter();
+    }
+
+    // --- Fundamentals & Symbol Mapping ---
+    async function loadFundamentals() {
+      try {
+        const rows = await loadFundamentalsFromDB();
+        FUNDAMENTALS = {};
+        rows.forEach(r => { if (r && r.symbol) FUNDAMENTALS[r.symbol] = r; });
+      } catch (_) {
+        try { FUNDAMENTALS = JSON.parse(localStorage.getItem(FUND_STORE_KEY) || '{}'); } catch { FUNDAMENTALS = {}; }
+      }
+      try {
+        lastFundUploadInfo = JSON.parse(localStorage.getItem(FUND_META_KEY) || 'null');
+      } catch (_) { lastFundUploadInfo = null; }
+
+      const records = Object.values(FUNDAMENTALS);
+      const count = records.length;
+      let latestUploadIso = lastFundUploadInfo?.uploadedAt || '';
+      for (const rec of records) {
+        if (rec?.uploadedAt && (!latestUploadIso || rec.uploadedAt > latestUploadIso)) {
+          latestUploadIso = rec.uploadedAt;
+        }
+      }
+
+      const msg = count
+        ? `${count.toLocaleString('en-IN')} companies loaded • Last upload: ${formatUploadTimestamp(latestUploadIso)}${lastFundUploadInfo?.lastFilesCount ? ` (${lastFundUploadInfo.lastFilesCount} file(s))` : ''}.`
+        : 'No fundamental files loaded yet.';
+      const fMeta = document.getElementById('fund-meta');
+      const aMeta = document.getElementById('admin-fund-meta');
+      if (fMeta) fMeta.textContent = msg;
+      if (aMeta) aMeta.textContent = msg;
+    }
+
+    async function clearFundamentals() {
+      FUNDAMENTALS = {};
+      lastFundUploadInfo = null;
+      try { localStorage.removeItem(FUND_STORE_KEY); localStorage.removeItem(FUND_META_KEY); } catch (_) {}
+      try {
+        const db = await openDB();
+        db.transaction(FUND_STORE, 'readwrite').objectStore(FUND_STORE).clear();
+      } catch (_) {}
+      await loadFundamentals();
+      renderFundamentalsView();
+      renderValuationSection();
+      runTradeFilter();
+      showToast('Cleared fundamentals');
+    }
+
+    const MAPPING_STORE_KEY = 'scannse_symbol_mappings_v1';
+    let CUSTOM_SYMBOL_MAP = {};
+
+    function updateMappingMetaLabel() {
+      const el = document.getElementById('admin-map-meta');
+      if (!el) return;
+      const count = Object.keys(CUSTOM_SYMBOL_MAP).length;
+      el.textContent = `${count.toLocaleString('en-IN')} company-to-symbol mappings configured.`;
+    }
+    function normalizeCompanyKey(name) {
+      return String(name || '').toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+    }
+    function loadSymbolMappings() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(MAPPING_STORE_KEY) || '{}'); } catch (_) { saved = {}; }
+      CUSTOM_SYMBOL_MAP = { ...NAME_TO_SYMBOL, 'HINDUSTAN UNILEVER LTD': 'HINDUNILVR', ...saved };
+      try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
+      updateMappingMetaLabel();
+    }
+    function resolveSymbolFromName(companyName) {
+      const clean = normalizeCompanyKey(companyName);
+      if (CUSTOM_SYMBOL_MAP[clean]) return CUSTOM_SYMBOL_MAP[clean].toUpperCase();
+      const matched = STOCKS.find(s => clean.startsWith(s.symbol + ' '));
+      return matched ? matched.symbol : clean.replace(/[^A-Z0-9]/g, '').slice(0, 15);
+    }
+    function openMappingModal() { renderMappingTable(); document.getElementById('mapping-modal').classList.remove('hidden'); }
+    function closeMappingModal() { document.getElementById('mapping-modal').classList.add('hidden'); }
+    async function upsertSymbolMapping() {
+      const company = normalizeCompanyKey(document.getElementById('map-company-input').value);
+      const symbol = String(document.getElementById('map-symbol-input').value || '').toUpperCase().trim();
+      if (!company || !symbol) { showToast('Enter both company name and NSE symbol'); return; }
+      CUSTOM_SYMBOL_MAP[company] = symbol;
+      try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
+      updateMappingMetaLabel();
+      const updated = {};
+      let rekeyed = 0;
+      for (const [oldKey, rec] of Object.entries(FUNDAMENTALS)) {
+        if (normalizeCompanyKey(rec.name) === company) {
+          delete FUNDAMENTALS[oldKey]; rec.symbol = symbol; FUNDAMENTALS[symbol] = rec; updated[symbol] = rec; rekeyed++;
+        }
+      }
+      if (rekeyed) {
+        try { await saveFundamentalsToDB(updated); } catch (_) {}
+      }
+      document.getElementById('map-company-input').value = '';
+      document.getElementById('map-symbol-input').value = '';
+      renderMappingTable(); renderFundamentalsView(); renderValuationSection(); runTradeFilter();
+      showToast(`Saved ${company} → ${symbol}${rekeyed ? ' (updated loaded record)' : ''}`);
+    }
+    function deleteSymbolMapping(company) {
+      delete CUSTOM_SYMBOL_MAP[company];
+      try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
+      updateMappingMetaLabel();
+      renderMappingTable();
+    }
+    function resetSymbolMappings() {
+      CUSTOM_SYMBOL_MAP = { ...NAME_TO_SYMBOL, 'HINDUSTAN UNILEVER LTD': 'HINDUNILVR' };
+      try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
+      updateMappingMetaLabel();
+      renderMappingTable(); showToast('Reset symbol mappings to defaults');
+    }
+    function renderMappingTable() {
+      const q = (document.getElementById('map-search-input')?.value || '').trim().toLowerCase();
+      const entries = Object.entries(CUSTOM_SYMBOL_MAP)
+        .filter(([k, v]) => k.toLowerCase().includes(q) || v.toLowerCase().includes(q))
+        .sort((a, b) => a[0].localeCompare(b[0]));
+      document.getElementById('mapping-tbody').innerHTML = entries.map(([company, symbol]) => `
+        <tr>
+          <td class="px-4 py-2.5 font-medium text-slate-800">${company}</td>
+          <td class="px-4 py-2.5 font-semibold text-indigo-700">${symbol}</td>
+          <td class="px-4 py-2.5 text-right space-x-2">
+            <button onclick="prefillMapping('${company.replace(/'/g, "\\'")}','${symbol}')" class="text-xs text-indigo-600 hover:underline cursor-pointer">Edit</button>
+            <button onclick="deleteSymbolMapping('${company.replace(/'/g, "\\'")}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Delete</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="3" class="px-4 py-4 text-center text-slate-400">No mappings found.</td></tr>';
+    }
+    function prefillMapping(company, symbol) {
+      document.getElementById('map-company-input').value = company;
+      document.getElementById('map-symbol-input').value = symbol;
+    }
+    function exportSymbolMappingsCSV() {
+      const rows = ['COMPANY_NAME,SYMBOL', ...Object.entries(CUSTOM_SYMBOL_MAP).map(([k, v]) => `"${k.replace(/"/g, '""')}",${v}`)];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+      a.download = 'scannse_symbol_mappings.csv'; a.click();
+    }
+    async function importSymbolMappingsCSV(fileList) {
+      const file = fileList?.[0]; if (!file) return;
+      const lines = (await file.text()).split(/\r?\n/).filter(l => l.trim());
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const company = normalizeCompanyKey(cols[0]);
+        const symbol = String(cols[1] || '').toUpperCase().trim();
+        if (company && symbol) CUSTOM_SYMBOL_MAP[company] = symbol;
+      }
+      try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
+      updateMappingMetaLabel();
+      renderMappingTable(); showToast('Imported symbol mappings');
+    }
+
+    function formatPeriodLabel(v) {
+      if (typeof v === 'number' && v > 20000) {
+        const dt = new Date((v - 25569) * 86400 * 1000);
+        return dt.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+      }
+      const s = String(v || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const dt = new Date(s);
+        if (!Number.isNaN(dt.getTime())) return dt.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+      }
+      return s;
+    }
+    function extractBlock(rows, startIdx, endIdx, rowLabels) {
+      if (startIdx < 0) return { periods: [], rows: [] };
+      const dateRow = rows[startIdx + 1] || [];
+      const periods = dateRow.slice(1).map(formatPeriodLabel);
+      const outRows = [];
+      for (const target of rowLabels) {
+        const found = rows.slice(startIdx + 2, endIdx).find(r => String(r[0] || '').trim().toLowerCase() === target.toLowerCase());
+        if (found) outRows.push({ label: String(found[0]).trim(), values: found.slice(1, 1 + periods.length).map(parseNum) });
+      }
+      return { periods, rows: outRows };
+    }
+    function extractProfitLossPERow(wb) {
+      const ws = wb.Sheets['Profit & Loss'];
+      if (!ws) return { historical: [], trailing: 0, bestCase: 0, worstCase: 0 };
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      const headerRow = rows[2] || [], peRow = rows[13] || [];
+      const historical = []; let trailing = 0, bestCase = 0, worstCase = 0;
+      for (let c = 1; c < Math.max(headerRow.length, peRow.length); c++) {
+        const hdr = String(headerRow[c] || '').trim().toLowerCase();
+        const val = parseNum(peRow[c]);
+        if (hdr === 'trailing') trailing = val;
+        else if (hdr === 'best case') bestCase = val;
+        else if (hdr === 'worst case') worstCase = val;
+        else if (val > 0) historical.push(val);
+      }
+      return { historical, trailing, bestCase, worstCase };
+    }
+    function parseScreenerWorkbook(wb, filename) {
+      const sheet = wb.Sheets['Data Sheet'];
+      if (!sheet) return null;
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      const valAt = (label) => { const r = rows.find(row => String(row[0] || '').trim().toUpperCase() === label); return r ? r[1] : ''; };
+      const name = String(valAt('COMPANY NAME') || filename.replace(/\.xlsx$/i, '')).trim();
+      const marketCap = parseNum(valAt('MARKET CAPITALIZATION'));
+      const cmp = parseNum(valAt('CURRENT PRICE'));
+      const idxPL = rows.findIndex(r => String(r[0] || '').trim().toUpperCase() === 'PROFIT & LOSS');
+      const idxQ = rows.findIndex(r => String(r[0] || '').trim().toLowerCase() === 'quarters');
+      const idxBS = rows.findIndex(r => String(r[0] || '').trim().toUpperCase() === 'BALANCE SHEET');
+      const idxCF = rows.findIndex(r => String(r[0] || '').trim().toUpperCase().startsWith('CASH FLOW'));
+      const pnl = extractBlock(rows, idxPL, idxQ > idxPL ? idxQ : rows.length, ['Sales', 'Raw Material Cost', 'Employee Cost', 'Operating Profit', 'Other Income', 'Depreciation', 'Interest', 'Profit before tax', 'Tax', 'Net profit', 'Dividend Amount']);
+      const peRow = extractProfitLossPERow(wb); pnl.peRow = peRow;
+      const quarters = extractBlock(rows, idxQ, idxBS > idxQ ? idxBS : rows.length, ['Sales', 'Expenses', 'Operating Profit', 'Other Income', 'Depreciation', 'Interest', 'Profit before tax', 'Tax', 'Net profit']);
+      const balanceSheet = extractBlock(rows, idxBS, idxCF > idxBS ? idxCF : rows.length, ['Equity Share Capital', 'Reserves', 'Borrowings', 'Other Liabilities', 'Total', 'Net Block', 'Capital Work in Progress', 'Investments', 'Other Assets', 'Receivables', 'Inventory', 'Cash & Bank']);
+      const cashFlow = extractBlock(rows, idxCF, rows.length, ['Cash from Operating Activity', 'Cash from Investing Activity', 'Cash from Financing Activity', 'Net Cash Flow']);
+      const lastVal = (block, label) => {
+        const r = block.rows.find(x => x.label.toLowerCase() === label.toLowerCase());
+        if (!r || !r.values.length) return 0;
+        for (let i = r.values.length - 1; i >= 0; i--) if (r.values[i] !== 0) return r.values[i];
+        return 0;
+      };
+      const salesSeries = pnl.rows.find(x => x.label.toLowerCase() === 'sales')?.values || [];
+      const patSeries = pnl.rows.find(x => x.label.toLowerCase() === 'net profit')?.values || [];
+      const lastSales = salesSeries.at(-1) || 0, prevSales = salesSeries.at(-2) || 0;
+      const lastPat = patSeries.at(-1) || 0, prevPat = patSeries.at(-2) || 0;
+      const eqCap = lastVal(balanceSheet, 'Equity Share Capital'), reserves = lastVal(balanceSheet, 'Reserves'), borrowings = lastVal(balanceSheet, 'Borrowings');
+      const netWorth = eqCap + reserves;
+      const histPE = peRow.historical || [];
+      const avgHistoricalPE = histPE.length ? histPE.reduce((a, b) => a + b, 0) / histPE.length : (lastPat && marketCap ? marketCap / lastPat : 0);
+      return {
+        symbol: resolveSymbolFromName(name), name, marketCap, cmp, pe: avgHistoricalPE,
+        pb: netWorth ? marketCap / netWorth : 0, roe: netWorth ? (lastPat / netWorth) * 100 : 0,
+        debtToEq: netWorth ? borrowings / netWorth : 0,
+        salesGrowth: prevSales ? ((lastSales - prevSales) / Math.abs(prevSales)) * 100 : 0,
+        profitGrowth: prevPat ? ((lastPat - prevPat) / Math.abs(prevPat)) * 100 : 0,
+        sourceFile: filename,
+        statements: { pnl, quarters, balanceSheet, cashFlow },
+      };
+    }
+
+    async function handleFundamentalFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const wrap = document.getElementById('fund-progress-wrap');
+      const bar = document.getElementById('fund-progress-bar');
+      const label = document.getElementById('fund-progress-label');
+      const pctEl = document.getElementById('fund-progress-pct');
+      const logEl = document.getElementById('fund-upload-log');
+
+      if (wrap) wrap.classList.remove('hidden');
+      if (bar) bar.style.width = '2%';
+      if (pctEl) pctEl.textContent = '0%';
+      if (logEl) logEl.innerHTML = '';
+
+      const addLog = (msg, cls = 'text-slate-600') => {
+        if (!logEl) return;
+        const div = document.createElement('div');
+        div.className = cls;
+        div.textContent = msg;
+        logEl.appendChild(div);
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+
+      const batchUploadedAt = new Date().toISOString();
+      const batchUploadDisplay = formatUploadTimestamp(batchUploadedAt);
+      let imported = 0;
+      let skipped = 0;
+      const newlyImported = {};
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const pct = Math.round(((i + 1) / files.length) * 100);
+        if (label) label.textContent = `Reading ${i + 1}/${files.length}: ${file.name}`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (bar) bar.style.width = `${pct}%`;
+
+        try {
+          if (typeof XLSX === 'undefined') throw new Error('SheetJS (XLSX) library not loaded');
+
+          if (file.name.toLowerCase().endsWith('.csv')) {
+            const lines = (await file.text()).split(/\r?\n/).filter(l => l.trim());
+            if (lines.length < 2) { skipped++; addLog(`Skipped ${file.name}: empty CSV`, 'text-amber-700'); continue; }
+            const headers = splitCSVLine(lines[0]).map(h => h.replace(/"/g, '').trim().toUpperCase());
+            const cSym = headers.indexOf('SYMBOL');
+            if (cSym < 0) { skipped++; addLog(`Skipped ${file.name}: missing SYMBOL column`, 'text-amber-700'); continue; }
+            let csvCount = 0;
+            for (let r = 1; r < lines.length; r++) {
+              const cols = splitCSVLine(lines[r]);
+              const sym = (cols[cSym] || '').trim().toUpperCase();
+              if (!sym) continue;
+              const rec = {
+                symbol: sym, name: sym,
+                marketCap: parseNum(cols[headers.indexOf('MARKET_CAP')]),
+                cmp: parseNum(cols[headers.indexOf('CMP')]),
+                pe: parseNum(cols[headers.indexOf('PE')]),
+                pb: parseNum(cols[headers.indexOf('PB')]),
+                roe: parseNum(cols[headers.indexOf('ROE')]),
+                debtToEq: parseNum(cols[headers.indexOf('DEBT_TO_EQ')]),
+                salesGrowth: parseNum(cols[headers.indexOf('SALES_GROWTH')]),
+                profitGrowth: parseNum(cols[headers.indexOf('PROFIT_GROWTH')]),
+                sourceFile: file.name,
+                uploadedAt: batchUploadedAt,
+                statements: {},
+              };
+              FUNDAMENTALS[sym] = rec;
+              newlyImported[sym] = rec;
+              imported++; csvCount++;
+            }
+            addLog(`OK: ${file.name} (${csvCount} rows) • Uploaded ${batchUploadDisplay}`, 'text-emerald-700');
+          } else {
+            const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            const rec = parseScreenerWorkbook(wb, file.name);
+            if (!rec) {
+              skipped++;
+              addLog(`Skipped ${file.name}: no "Data Sheet" tab found`, 'text-amber-700');
+              continue;
+            }
+            rec.uploadedAt = batchUploadedAt;
+            FUNDAMENTALS[rec.symbol] = rec;
+            newlyImported[rec.symbol] = rec;
+            imported++;
+            addLog(`OK: ${file.name} → ${rec.symbol} • Uploaded ${batchUploadDisplay}`, 'text-emerald-700');
+          }
+        } catch (err) {
+          skipped++;
+          addLog(`Error in ${file.name}: ${err.message || err}`, 'text-rose-700');
+        }
+
+        if (i % 2 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+
+      lastFundUploadInfo = { uploadedAt: batchUploadedAt, lastFilesCount: files.length, imported };
+      try { localStorage.setItem(FUND_META_KEY, JSON.stringify(lastFundUploadInfo)); } catch (_) {}
+
+      let savedToDB = true;
+      try {
+        await saveFundamentalsToDB(newlyImported);
+      } catch (err) {
+        savedToDB = false;
+        addLog(`IndexedDB save warning: ${err.message || err}`, 'text-amber-700');
+      }
+
+      if (label) {
+        label.textContent = `Done: ${imported} imported, ${skipped} skipped • Upload Date: ${batchUploadDisplay}${savedToDB ? ' (saved to IndexedDB)' : ' (in-memory only)'}.`;
+      }
+      await loadFundamentals();
+      renderFundamentalsView();
+      renderValuationSection();
+      runTradeFilter();
+      showToast(`Imported ${imported} company record(s)${skipped ? `, ${skipped} skipped` : ''}`);
+    }
+
+    // --- Valuation Engine ---
+    function getLatestBhavcopyStock(symbol) { return STOCKS.find(s => s.symbol === symbol) || null; }
+    function computeMySheetValuation(fund, fallbackPitPE = 12.3, autoImplyPE = true) {
+      const st = fund?.statements || {};
+      const pnlSales = st.pnl?.rows?.find(r => r.label.toLowerCase() === 'sales')?.values || [];
+      const pnlPat = st.pnl?.rows?.find(r => r.label.toLowerCase() === 'net profit')?.values || [];
+      const qSales = st.quarters?.rows?.find(r => r.label.toLowerCase() === 'sales')?.values || [];
+      const qPat = st.quarters?.rows?.find(r => r.label.toLowerCase() === 'net profit')?.values || [];
+      const salesGrowths = []; for (let i = 1; i < pnlSales.length; i++) if (pnlSales[i - 1]) salesGrowths.push((pnlSales[i] - pnlSales[i - 1]) / pnlSales[i - 1]);
+      const profitGrowths = []; for (let i = 1; i < pnlPat.length; i++) if (pnlPat[i - 1]) profitGrowths.push((pnlPat[i] - pnlPat[i - 1]) / pnlPat[i - 1]);
+      const avgSalesGrowth = salesGrowths.length ? salesGrowths.reduce((a, b) => a + b, 0) / salesGrowths.length : 0;
+      const avgProfitGrowth = profitGrowths.length ? profitGrowths.reduce((a, b) => a + b, 0) / profitGrowths.length : 0;
+      const margins = pnlSales.map((s, i) => (s ? (pnlPat[i] || 0) / s : 0)).filter(Boolean);
+      const avgMargin = margins.length ? margins.reduce((a, b) => a + b, 0) / margins.length : 0;
+      const lastSales = pnlSales.at(-1) || 0;
+      const expSalesY1 = lastSales * (1 + avgSalesGrowth), expSalesY2 = expSalesY1 * (1 + avgSalesGrowth);
+      const expPatY1 = expSalesY1 * avgMargin, expPatY2 = expSalesY2 * avgMargin;
+      const last4QSales = qSales.slice(-4), last4QPat = qPat.slice(-4);
+      const ttmSales = last4QSales.length ? (last4QSales.reduce((a, b) => a + b, 0) / last4QSales.length) * 4 : lastSales;
+      const ttmPat = last4QPat.length ? (last4QPat.reduce((a, b) => a + b, 0) / last4QPat.length) * 4 : (pnlPat.at(-1) || 0);
+      const salesPerf = ttmSales > expSalesY1 ? 'Exceeding Expectation' : 'Lagging Expectation';
+      const profitPerf = ttmPat > expPatY1 ? 'Exceeding Expectation' : 'Lagging Expectation';
+      const sharesCr = fund?.marketCap && fund?.cmp ? fund.marketCap / fund.cmp : 18.78;
+      const ttmEps = sharesCr ? ttmPat / sharesCr : 0;
+      const histPE = st.pnl?.peRow?.historical || [];
+      const hasHistPE = histPE.length > 0;
+      const ttcPE = hasHistPE ? histPE.reduce((a, b) => a + b, 0) / histPE.length : (fund?.pe || 23.72);
+      const bhav = getLatestBhavcopyStock(fund?.symbol);
+      const bhavClose = bhav?.close || 0;
+      const hasBhavClose = bhavClose > 0 && ttmEps > 0;
+      const impliedPitPE = hasBhavClose ? (bhavClose / ttmEps) : fallbackPitPE;
+      const pitPE = (autoImplyPE && hasBhavClose) ? impliedPitPE : fallbackPitPE;
+      const pitPrice = pitPE * ttmEps, ttcPrice = ttcPE * ttmEps;
+      const action = pitPrice > ttcPrice
+        ? (profitPerf === 'Exceeding Expectation' ? 'PE Expansion / Go with Price Action' : 'Safe to Short')
+        : (profitPerf === 'Exceeding Expectation' ? 'Safe to Long' : 'PE Contraction / Go with Price Action');
+      return { avgSalesGrowth, avgProfitGrowth, expSalesY1, expSalesY2, expPatY1, expPatY2, ttmSales, ttmPat, ttmEps, ttcPE, hasHistPE, histPECount: histPE.length, bhavClose, bhavDate: bhav?.lastDate || '', hasBhavClose, impliedPitPE, pitPE, isImplied: autoImplyPE && hasBhavClose, pitPrice, ttcPrice, salesPerf, profitPerf, action };
+    }
+    function getValuationActionForSymbol(symbol) {
+      const f = FUNDAMENTALS[symbol];
+      if (!f || !f.statements?.pnl?.rows?.length) return { action: 'No Valuation Data', pitPE: f?.pe || 0, ttcPE: f?.pe || 0, pitPrice: 0, ttcPrice: 0, hasData: false };
+      const fallbackPE = parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3;
+      const autoImplyPE = document.getElementById('val-auto-pe')?.checked ?? true;
+      const v = computeMySheetValuation(f, fallbackPE, autoImplyPE);
+      return { action: v.action, pitPE: v.pitPE, ttcPE: v.ttcPE, pitPrice: v.pitPrice, ttcPrice: v.ttcPrice, hasData: true };
+    }
+    function renderValuationHTML(fund, fallbackPitPE = 12.3, autoImplyPE = true) {
+      if (!fund || !fund.statements?.pnl?.rows?.length) return `<p class="text-sm text-slate-500">Upload this company's Screener.in .xlsx file in Admin Console to compute the valuation model.</p>`;
+      const v = computeMySheetValuation(fund, fallbackPitPE, autoImplyPE);
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div class="bg-slate-50 border rounded-xl p-3.5"><div class="text-xs text-slate-500">2Y Avg Growth Expectation</div><div class="text-sm font-bold text-slate-900 mt-1">Sales ${(v.avgSalesGrowth * 100).toFixed(1)}% • PAT ${(v.avgProfitGrowth * 100).toFixed(1)}%</div></div>
+          <div class="bg-slate-50 border rounded-xl p-3.5"><div class="text-xs text-slate-500">Sales Performance (P10)</div><div class="text-sm font-bold mt-1 ${v.salesPerf === 'Exceeding Expectation' ? 'text-emerald-700' : 'text-amber-700'}">${v.salesPerf}</div></div>
+          <div class="bg-slate-50 border rounded-xl p-3.5"><div class="text-xs text-slate-500">Profit Performance (Q10)</div><div class="text-sm font-bold mt-1 ${v.profitPerf === 'Exceeding Expectation' ? 'text-emerald-700' : 'text-amber-700'}">${v.profitPerf}</div></div>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5"><div class="text-xs text-indigo-700 font-semibold">Action (Cell P16)</div><div class="text-sm font-bold text-indigo-950 mt-1">${v.action}</div></div>
+        </div>
+        <div class="overflow-x-auto mt-4">
+          <table class="w-full text-sm border-collapse border border-slate-200">
+            <thead><tr class="bg-slate-50 text-xs uppercase text-slate-500"><th class="px-3 py-2 text-left border">Parameter</th><th class="px-3 py-2 text-right border">Value</th></tr></thead>
+            <tbody class="divide-y">
+              <tr><td class="px-3 py-2 border">Latest Bhavcopy Close ${v.bhavDate ? `(${v.bhavDate})` : ''}</td><td class="px-3 py-2 text-right border">${v.hasBhavClose ? '₹' + v.bhavClose.toFixed(2) : 'Not uploaded'}</td></tr>
+              <tr><td class="px-3 py-2 border">Annualized TTM EPS (R9)</td><td class="px-3 py-2 text-right border">₹${v.ttmEps.toFixed(2)}</td></tr>
+              <tr><td class="px-3 py-2 border">Point-in-Time P/E (P13)</td><td class="px-3 py-2 text-right border font-semibold">${v.pitPE.toFixed(2)}</td></tr>
+              <tr><td class="px-3 py-2 border">TTC P/E (P14)</td><td class="px-3 py-2 text-right border font-semibold">${v.ttcPE.toFixed(2)}</td></tr>
+              <tr><td class="px-3 py-2 border">PIT Price (S13)</td><td class="px-3 py-2 text-right border font-semibold">₹${v.pitPrice.toFixed(2)}</td></tr>
+              <tr><td class="px-3 py-2 border">TTC Price (S14)</td><td class="px-3 py-2 text-right border">₹${v.ttcPrice.toFixed(2)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+    function renderValuationSection() {
+      const sel = document.getElementById('val-symbol-select');
+      const keys = Object.keys(FUNDAMENTALS);
+      if (!keys.length) {
+        document.getElementById('valuation-cards').innerHTML = '<p class="text-sm text-slate-500 col-span-4">Upload a Screener.in .xlsx file in Admin Console first.</p>';
+        document.getElementById('valuation-table').innerHTML = ''; return;
+      }
+      const prev = sel.value;
+      sel.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join('');
+      if (prev && FUNDAMENTALS[prev]) sel.value = prev;
+      const sym = sel.value || keys[0];
+      const fallbackPE = parseFloat(document.getElementById('val-pit-pe').value) || 12.3;
+      const autoImplyPE = document.getElementById('val-auto-pe').checked;
+      const v = computeMySheetValuation(FUNDAMENTALS[sym], fallbackPE, autoImplyPE);
+      document.getElementById('valuation-cards').innerHTML = [
+        ['Implied P/E (P13)', `${v.pitPE.toFixed(2)} ${v.isImplied ? '(from Bhavcopy)' : '(fallback)'}`],
+        ['TTC P/E (P14)', `${v.ttcPE.toFixed(2)} ${v.hasHistPE ? `(${v.histPECount} yrs avg)` : '(fallback)'}`],
+        ['Profit Performance (Q10)', v.profitPerf],
+        ['Action (Cell P16)', v.action],
+      ].map(([t, val]) => `<div class="bg-white border rounded-xl p-4"><div class="text-xs text-slate-500">${t}</div><div class="text-sm font-bold text-slate-900 mt-1">${val}</div></div>`).join('');
+      document.getElementById('valuation-table').innerHTML = renderValuationHTML(FUNDAMENTALS[sym], fallbackPE, autoImplyPE);
+    }
+    function renderFundamentalsView() {
+      const q = (document.getElementById('fund-search')?.value || '').trim().toLowerCase();
+      const list = Object.values(FUNDAMENTALS).filter(f => f.symbol.toLowerCase().includes(q) || f.name.toLowerCase().includes(q));
+      document.getElementById('fund-count-badge').textContent = `${list.length} companies`;
+      document.getElementById('fund-tbody').innerHTML = list.map(f => {
+        const val = computeMySheetValuation(f, 12.3, true);
+        const displayCmp = val.hasBhavClose ? val.bhavClose : f.cmp;
+        const uploadedLabel = f.uploadedAt ? formatShortUploadDate(f.uploadedAt) : '-';
+        const uploadedTitle = f.uploadedAt ? formatUploadTimestamp(f.uploadedAt) : 'Not recorded';
+        return `
+          <tr onclick="openChartModal('${f.symbol}')" class="hover:bg-indigo-50/40 cursor-pointer">
+            <td class="px-4 py-3"><div class="font-semibold text-indigo-700">${f.symbol}</div><div class="text-[11px] text-slate-400">${f.name}</div></td>
+            <td class="px-3 py-3 text-right">${f.marketCap ? f.marketCap.toLocaleString('en-IN') : '-'}</td>
+            <td class="px-3 py-3 text-right">${displayCmp ? '₹' + displayCmp.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>
+            <td class="px-3 py-3 text-right font-semibold">${val.pitPE ? val.pitPE.toFixed(2) : '-'}</td>
+            <td class="px-3 py-3 text-right">${val.ttcPE ? val.ttcPE.toFixed(2) : '-'}</td>
+            <td class="px-3 py-3 text-right ${f.roe >= 15 ? 'text-emerald-700 font-semibold' : ''}">${f.roe ? f.roe.toFixed(1) + '%' : '-'}</td>
+            <td class="px-3 py-3 text-right">${f.debtToEq ? f.debtToEq.toFixed(2) : '-'}</td>
+            <td class="px-3 py-3 text-right">${f.salesGrowth ? f.salesGrowth.toFixed(1) + '%' : '-'}</td>
+            <td class="px-3 py-3 text-right">${f.profitGrowth ? f.profitGrowth.toFixed(1) + '%' : '-'}</td>
+            <td class="px-3 py-3 text-xs font-semibold text-indigo-800">${val.action}</td>
+            <td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap" title="${uploadedTitle}">${uploadedLabel}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- Drag & Drop (Admin Console) ---
+    const dz = document.getElementById('drop-zone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-indigo-500', 'bg-indigo-50/40'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('border-indigo-500', 'bg-indigo-50/40'));
+    dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('border-indigo-500', 'bg-indigo-50/40'); handleBatchFiles(e.dataTransfer.files); });
+
+    // --- Filters & Tables ---
+    function indicatorLabelWithPeriod(key, period) {
+      const base = INDICATORS.find(i => i.key === key)?.label || key;
+      if (isLookbackIndicator(key)) {
+        const p = clampPeriod(period, defaultPeriodFor(key));
+        return `${base.replace(' (Custom)', '')}(${p})`;
+      }
+      return base;
+    }
+    function operatorLabel(op) {
+      return OPERATORS.find(o => o.key === op)?.label || op;
+    }
+    function formatSingleFilterText(f) {
+      const left = indicatorLabelWithPeriod(f.left, f.leftPeriod);
+      const op = operatorLabel(f.op);
+      const right = f.rightType === 'number'
+        ? String(f.rightValue ?? '')
+        : indicatorLabelWithPeriod(f.rightValue, f.rightPeriod);
+      return `${left} ${op} ${right}`;
+    }
+    function formatSavedScanCriteria(item, kind) {
+      const modeText = item.matchMode === 'any' ? 'ANY' : 'ALL';
+      const segText = item.segment || 'Cash';
+      const filterList = Array.isArray(item.filters) ? item.filters : [];
+      const parts = [];
+      parts.push(`Segment: ${segText} • Match ${modeText}`);
+      if (kind === 'trade') {
+        const acts = Array.isArray(item.actions) ? item.actions : [];
+        parts.push(`Actions: ${acts.length ? acts.join(', ') : 'None'}`);
+      }
+      if (filterList.length) {
+        parts.push(`Filters: ${filterList.map(formatSingleFilterText).join(' ; ')}`);
+      } else {
+        parts.push('Filters: None (all symbols in segment)');
+      }
+      return parts.join(' | ');
+    }
+
+    function buildFilterRowsHTML(list, prefix) {
+      return list.map(f => {
+        const lp = isLookbackIndicator(f.left) ? `<input type="number" min="1" max="250" value="${f.leftPeriod ?? defaultPeriodFor(f.left)}" onchange="${prefix}Update(${f.id},'leftPeriod',this.value)" class="w-16 px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-semibold text-indigo-800" />` : '';
+        const rp = (f.rightType === 'indicator' && isLookbackIndicator(f.rightValue)) ? `<input type="number" min="1" max="250" value="${f.rightPeriod ?? defaultPeriodFor(f.rightValue)}" onchange="${prefix}Update(${f.id},'rightPeriod',this.value)" class="w-16 px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-semibold text-indigo-800" />` : '';
+        return `
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-lg border border-slate-200">
+            <select onchange="${prefix}ChangeLeft(${f.id},this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white">${INDICATORS.map(i => `<option value="${i.key}" ${f.left===i.key?'selected':''}>${i.label}</option>`).join('')}</select>
+            ${lp}
+            <select onchange="${prefix}Update(${f.id},'op',this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white text-indigo-700 font-medium">${OPERATORS.map(o => `<option value="${o.key}" ${f.op===o.key?'selected':''}>${o.label}</option>`).join('')}</select>
+            <button onclick="${prefix}ToggleRight(${f.id})" class="px-2.5 py-1.5 text-xs font-semibold border rounded-lg bg-slate-50 cursor-pointer">${f.rightType === 'number' ? 'Num' : 'Ind'}</button>
+            ${f.rightType === 'number'
+              ? `<input type="number" step="any" value="${f.rightValue}" oninput="${prefix}Update(${f.id},'rightValue',this.value)" class="w-28 px-2.5 py-1.5 text-sm border rounded-lg" />`
+              : `<select onchange="${prefix}ChangeRight(${f.id},this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white">${INDICATORS.map(i => `<option value="${i.key}" ${f.rightValue===i.key?'selected':''}>${i.label}</option>`).join('')}</select>${rp}`}
+            <button onclick="${prefix}Delete(${f.id})" class="ml-auto text-rose-600 text-xs font-semibold px-2 py-1 cursor-pointer">Remove</button>
+          </div>
+        `;
+      }).join('');
+    }
+    function renderFilters() { document.getElementById('filter-rows-container').innerHTML = buildFilterRowsHTML(filters, 'screenerFilter'); }
+    function addFilterRow() { filters.push({ id: nextFilterId++, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '30', rightPeriod: 14, enabled: true }); renderFilters(); }
+    function screenerFilterChangeLeft(id, key) { const f = filters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); renderFilters(); }
+    function screenerFilterChangeRight(id, key) { const f = filters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); renderFilters(); }
+    function screenerFilterUpdate(id, k, v) { const f = filters.find(x => x.id === id); if (f) f[k] = v; }
+    function screenerFilterToggleRight(id) { const f = filters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'sma'; f.rightPeriod = 20; renderFilters(); }
+    function screenerFilterDelete(id) { filters = filters.filter(x => x.id !== id); renderFilters(); }
+    function resetFilters() { filters = []; renderFilters(); runScan(); }
+
+    function resolveOperand(stock, key, period, isRightNum, numVal) {
+      if (isRightNum) return { cur: Number(numVal), prev: Number(numVal) };
+      if (isLookbackIndicator(key)) {
+        const m = getDynamicMetric(stock, key, period);
+        if (key === 'rsi' && m.curExact != null) return { cur: m.curExact, prev: m.prevExact ?? m.curExact };
+        return m;
+      }
+      const cur = Number(stock[key]);
+      return { cur, prev: key === 'close' ? Number(stock.prev?.close ?? cur) : cur };
+    }
+    function evalFilter(s, f) {
+      const L = resolveOperand(s, f.left, f.leftPeriod, false, 0);
+      const R = resolveOperand(s, f.rightValue, f.rightPeriod, f.rightType === 'number', f.rightValue);
+      if (f.op === 'gt') return L.cur > R.cur;
+      if (f.op === 'lt') return L.cur < R.cur;
+      if (f.op === 'gte') return L.cur >= R.cur;
+      if (f.op === 'lte') return L.cur <= R.cur;
+      if (f.op === 'cross_above') return L.prev <= R.prev && L.cur > R.cur;
+      if (f.op === 'cross_below') return L.prev >= R.prev && L.cur < R.cur;
+      return true;
+    }
+    function runScan() {
+      const mode = document.getElementById('match-mode').value;
+      const seg = document.getElementById('segment-select').value;
+      const active = filters.filter(f => f.enabled);
+      filteredStocks = STOCKS.filter(s => s.segments.includes(seg) && (!active.length || (mode === 'all' ? active.every(f => evalFilter(s, f)) : active.some(f => evalFilter(s, f)))));
+      renderResultsTable();
+    }
+    function updateColumnPeriods() {
+      colPeriods.rsi = clampPeriod(document.getElementById('col-rsi-period').value, 14);
+      colPeriods.sma1 = clampPeriod(document.getElementById('col-sma1-period').value, 20);
+      colPeriods.sma2 = clampPeriod(document.getElementById('col-sma2-period').value, 50);
+      document.getElementById('th-rsi').textContent = `RSI(${colPeriods.rsi})`;
+      document.getElementById('th-sma1').textContent = `SMA(${colPeriods.sma1})`;
+      document.getElementById('th-sma2').textContent = `SMA(${colPeriods.sma2})`;
+      renderResultsTable();
+    }
+    function getSortValue(s, key) {
+      if (key === 'rsiCol') return getDynamicMetric(s, 'rsi', colPeriods.rsi).cur;
+      if (key === 'sma1Col') return getDynamicMetric(s, 'sma', colPeriods.sma1).cur;
+      if (key === 'sma2Col') return getDynamicMetric(s, 'sma', colPeriods.sma2).cur;
+      return s[key];
+    }
+    function sortBy(key) { sortConfig = { key, dir: sortConfig.key === key && sortConfig.dir === 'desc' ? 'asc' : 'desc' }; renderResultsTable(); }
+    function renderResultsTable() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const rows = filteredStocks.filter(s => s.symbol.toLowerCase().includes(q)).sort((a, b) => {
+        const va = getSortValue(a, sortConfig.key), vb = getSortValue(b, sortConfig.key);
+        if (typeof va === 'string') return sortConfig.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        return sortConfig.dir === 'asc' ? va - vb : vb - va;
+      });
+      document.getElementById('results-count-badge').textContent = `${rows.length} matches`;
+      document.getElementById('results-tbody').innerHTML = rows.slice(0, 500).map(s => `
+        <tr onclick="openChartModal('${s.symbol}')" class="hover:bg-indigo-50/50 cursor-pointer">
+          <td class="px-4 py-3 font-semibold text-indigo-700">${s.symbol}</td>
+          <td class="px-3 py-3 text-right text-slate-400 text-xs">${s.days}</td>
+          <td class="px-4 py-3 text-right font-semibold">₹${s.close.toLocaleString('en-IN')}</td>
+          <td class="px-4 py-3 text-right ${s.pctChange >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold">${s.pctChange >= 0 ? '+' : ''}${s.pctChange}%</td>
+          <td class="px-4 py-3 text-right">${s.volume.toLocaleString('en-IN')}</td>
+          <td class="px-4 py-3 text-right">${s.delivPer.toFixed(1)}%</td>
+          <td class="px-4 py-3 text-right">${getDynamicMetric(s, 'rsi', colPeriods.rsi).cur}</td>
+          <td class="px-4 py-3 text-right">${getDynamicMetric(s, 'sma', colPeriods.sma1).cur}</td>
+          <td class="px-4 py-3 text-right">${getDynamicMetric(s, 'sma', colPeriods.sma2).cur}</td>
+        </tr>
+      `).join('');
+    }
+    function exportCSV() {
+      const header = `Symbol,Days,Close,PctChange,Volume,DelivPer,RSI_${colPeriods.rsi},SMA_${colPeriods.sma1},SMA_${colPeriods.sma2}\n`;
+      const body = filteredStocks.map(s => [s.symbol,s.days,s.close,s.pctChange,s.volume,s.delivPer,getDynamicMetric(s,'rsi',colPeriods.rsi).cur,getDynamicMetric(s,'sma',colPeriods.sma1).cur,getDynamicMetric(s,'sma',colPeriods.sma2).cur].join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([header + body], { type: 'text/csv' })); a.download = 'scannse_eq_results.csv'; a.click();
+    }
+
+    // --- Trade Tab ---
+    function renderTradeFilters() { document.getElementById('trade-filter-rows-container').innerHTML = buildFilterRowsHTML(tradeFilters, 'tradeFilter'); }
+    function addTradeFilterRow() { tradeFilters.push({ id: nextTradeFilterId++, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '70', rightPeriod: 14, enabled: true }); renderTradeFilters(); }
+    function tradeFilterChangeLeft(id, key) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); renderTradeFilters(); }
+    function tradeFilterChangeRight(id, key) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); renderTradeFilters(); }
+    function tradeFilterUpdate(id, k, v) { const f = tradeFilters.find(x => x.id === id); if (f) f[k] = v; }
+    function tradeFilterToggleRight(id) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'sma'; f.rightPeriod = 20; renderTradeFilters(); }
+    function tradeFilterDelete(id) { tradeFilters = tradeFilters.filter(x => x.id !== id); renderTradeFilters(); }
+    function resetTradeFilters() { tradeFilters = []; selectedTradeActions = new Set(TRADE_ACTION_OPTIONS); renderTradeActionOptions(); renderTradeFilters(); runTradeFilter(); }
+    function runTradeFilter() {
+      const mode = document.getElementById('trade-match-mode')?.value || 'all';
+      const seg = document.getElementById('trade-segment-select')?.value || 'Cash';
+      const activeTech = tradeFilters.filter(f => f.enabled);
+      const stockBySym = new Map(STOCKS.map(s => [s.symbol, s]));
+      const allSymbols = new Set([...STOCKS.map(s => s.symbol), ...Object.keys(FUNDAMENTALS)]);
+      const out = [];
+      for (const symbol of allSymbols) {
+        const stock = stockBySym.get(symbol) || null;
+        if (!(stock ? stock.segments : ['Cash']).includes(seg)) continue;
+        const valMeta = getValuationActionForSymbol(symbol);
+        if (!selectedTradeActions.has(valMeta.action)) continue;
+        if (activeTech.length) {
+          if (!stock) continue;
+          const techPass = mode === 'all' ? activeTech.every(f => evalFilter(stock, f)) : activeTech.some(f => evalFilter(stock, f));
+          if (!techPass) continue;
+        }
+        out.push({ symbol, action: valMeta.action, hasValuationData: valMeta.hasData, pitPE: valMeta.pitPE || 0, ttcPE: valMeta.ttcPE || 0, pitPrice: valMeta.pitPrice || 0, ttcPrice: valMeta.ttcPrice || 0 });
+      }
+      tradeResults = out; renderTradeTable();
+    }
+    function sortTradeBy(key) { tradeSortConfig = { key, dir: tradeSortConfig.key === key && tradeSortConfig.dir === 'desc' ? 'asc' : 'desc' }; renderTradeTable(); }
+    function getSortedTradeRows() {
+      const q = (document.getElementById('trade-search-input')?.value || '').trim().toLowerCase();
+      return tradeResults.filter(r => r.symbol.toLowerCase().includes(q) || r.action.toLowerCase().includes(q)).sort((a, b) => {
+        const va = a[tradeSortConfig.key] ?? -Infinity, vb = b[tradeSortConfig.key] ?? -Infinity;
+        if (typeof va === 'string' && typeof vb === 'string') return tradeSortConfig.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        return tradeSortConfig.dir === 'asc' ? Number(va) - Number(vb) : Number(vb) - Number(va);
+      });
+    }
+    function renderTradeTable() {
+      const rows = getSortedTradeRows();
+      const badge = document.getElementById('trade-count-badge'); if (badge) badge.textContent = `${rows.length} matches`;
+      updateTradeBhavcopyHeader();
+      const tbody = document.getElementById('trade-tbody'); if (!tbody) return;
+      tbody.innerHTML = rows.length ? rows.slice(0, 500).map(r => {
+        const actionClass = r.action === 'Safe to Long' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : r.action === 'Safe to Short' ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : r.hasValuationData ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-500 border-slate-200';
+        return `
+          <tr onclick="openChartModal('${r.symbol}')" class="hover:bg-indigo-50/50 cursor-pointer">
+            <td class="px-4 py-3 font-semibold text-indigo-700">${r.symbol}</td>
+            <td class="px-4 py-3"><span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-full border ${actionClass}">${r.action}</span></td>
+            <td class="px-4 py-3 text-right font-semibold">${r.pitPE ? Number(r.pitPE).toFixed(2) : '-'}</td>
+            <td class="px-4 py-3 text-right">${r.ttcPE ? Number(r.ttcPE).toFixed(2) : '-'}</td>
+            <td class="px-4 py-3 text-right font-semibold">${r.pitPrice ? '₹' + Number(r.pitPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>
+            <td class="px-4 py-3 text-right">${r.ttcPrice ? '₹' + Number(r.ttcPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No matching trade candidates.</td></tr>';
+    }
+    function exportTradeCSV() {
+      const rows = getSortedTradeRows();
+      const header = 'Bhavcopy_EOD_Date,Symbol,Valuation_Action,Point_in_Time_PE,TTC_PE,PIT_Price,TTC_Price\n';
+      const body = rows.map(r => [latestUploadedDate || 'N/A', r.symbol, `"${String(r.action).replace(/"/g, '""')}"`, r.pitPE || 0, r.ttcPE || 0, r.pitPrice || 0, r.ttcPrice || 0].join(',')).join('\n');
+      const suffix = latestUploadedDate ? `_${latestUploadedDate}` : '';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([header + body], { type: 'text/csv' }));
+      a.download = `scannse_trade_candidates${suffix}.csv`;
+      a.click();
+    }
+
+    // --- Table-Formatted Client-side PDF Generator (Landscape Letter/A4-style PDF 1.4) ---
+    function pdfEscape(str) {
+      return String(str || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    }
+    function wrapTextForPdf(text, maxChars) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      if (!words.length) return [''];
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const next = cur ? `${cur} ${w}` : w;
+        if (next.length <= maxChars) cur = next;
+        else {
+          if (cur) lines.push(cur);
+          cur = w.length > maxChars ? w.slice(0, maxChars) : w;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+    function buildTablePDFBlob({ title, subtitle, columns, rows }) {
+      // Landscape 792 x 612 pt
+      const pageW = 792;
+      const pageH = 612;
+      const marginX = 36;
+      const tableW = pageW - marginX * 2; // 720pt
+      const headerTopY = pageH - 44;
+      const tableStartY = pageH - 96;
+      const bottomLimitY = 52;
+      const rowPadY = 6;
+      const lineH = 11;
+      const headerRowH = 24;
+
+      const pages = [];
+      let ops = [];
+      let pageNum = 0;
+
+      const drawPageChrome = (pNum) => {
+        ops.push('q');
+        // Title bar
+        ops.push('0.14 0.18 0.45 rg');
+        ops.push(`${marginX} ${headerTopY - 8} ${tableW} 32 re f`);
+        ops.push('BT /F1 13 Tf 1 1 1 rg');
+        ops.push(`${marginX + 10} ${headerTopY + 5} Td (${pdfEscape(title)}) Tj`);
+        ops.push('ET');
+
+        // Subtitle
+        ops.push('BT /F1 8.5 Tf 0.28 0.33 0.41 rg');
+        ops.push(`${marginX} ${headerTopY - 22} Td (${pdfEscape(subtitle)}) Tj`);
+        ops.push('ET');
+
+        // Table Header Row
+        ops.push('0.93 0.95 0.98 rg');
+        ops.push(`${marginX} ${tableStartY - headerRowH} ${tableW} ${headerRowH} re f`);
+        ops.push('0.75 0.80 0.86 RG 0.75 w');
+        ops.push(`${marginX} ${tableStartY - headerRowH} ${tableW} ${headerRowH} re S`);
+
+        let x = marginX;
+        for (let c = 0; c < columns.length; c++) {
+          const col = columns[c];
+          if (c > 0) {
+            ops.push(`${x} ${tableStartY - headerRowH} m ${x} ${tableStartY} l S`);
+          }
+          ops.push('BT /F2 8 Tf 0.12 0.16 0.24 rg');
+          const textX = col.align === 'right' ? (x + col.width - 6 - col.label.length * 4.2) : (x + 6);
+          ops.push(`${Math.max(x + 4, textX)} ${tableStartY - headerRowH + 8} Td (${pdfEscape(col.label)}) Tj`);
+          ops.push('ET');
+          x += col.width;
+        }
+        ops.push('Q');
+        return tableStartY - headerRowH;
+      };
+
+      const flushPage = (totalPagesHint) => {
+        // Footer
+        const footer = `Page ${pageNum}   |   ScanNSE Trade Report`;
+        ops.push('BT /F1 8 Tf 0.42 0.47 0.54 rg');
+        ops.push(`${marginX} 26 Td (${pdfEscape(footer)}) Tj`);
+        ops.push('ET');
+        pages.push(ops.join('\n'));
+        ops = [];
+      };
+
+      pageNum = 1;
+      let curY = drawPageChrome(pageNum);
+
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        const row = rows[rIdx];
+        const cellLines = columns.map((col, cIdx) => {
+          const raw = String(row[cIdx] ?? '');
+          const maxChars = Math.max(6, Math.floor((col.width - 12) / 4.6));
+          return wrapTextForPdf(raw, maxChars);
+        });
+        const maxLines = Math.max(...cellLines.map(l => l.length), 1);
+        const rowH = maxLines * lineH + rowPadY * 2;
+
+        if (curY - rowH < bottomLimitY) {
+          flushPage();
+          pageNum += 1;
+          curY = drawPageChrome(pageNum);
+        }
+
+        const rowBottomY = curY - rowH;
+        ops.push('q');
+        // Zebra fill
+        if (rIdx % 2 === 1) {
+          ops.push('0.98 0.99 1.0 rg');
+          ops.push(`${marginX} ${rowBottomY} ${tableW} ${rowH} re f`);
+        }
+        // Row border
+        ops.push('0.82 0.85 0.90 RG 0.5 w');
+        ops.push(`${marginX} ${rowBottomY} ${tableW} ${rowH} re S`);
+
+        let x = marginX;
+        for (let c = 0; c < columns.length; c++) {
+          const col = columns[c];
+          if (c > 0) {
+            ops.push(`${x} ${rowBottomY} m ${x} ${curY} l S`);
+          }
+          const lines = cellLines[c];
+          for (let l = 0; l < lines.length; l++) {
+            const text = lines[l];
+            const yPos = curY - rowPadY - (l + 0.8) * lineH;
+            const estW = text.length * 4.3;
+            const textX = col.align === 'right'
+              ? Math.max(x + 4, x + col.width - 6 - estW)
+              : (x + 6);
+            ops.push('BT');
+            ops.push(c === 0 ? '/F2 8.2 Tf 0.14 0.22 0.72 rg' : '/F1 8.2 Tf 0.15 0.19 0.26 rg');
+            ops.push(`${textX.toFixed(1)} ${yPos.toFixed(1)} Td (${pdfEscape(text)}) Tj`);
+            ops.push('ET');
+          }
+          x += col.width;
+        }
+        ops.push('Q');
+        curY = rowBottomY;
+      }
+
+      if (!rows.length) {
+        ops.push('BT /F1 9.5 Tf 0.4 0.45 0.52 rg');
+        ops.push(`${marginX + 8} ${curY - 24} Td (No matching trade candidates for the selected filters.) Tj`);
+        ops.push('ET');
+      }
+      flushPage();
+
+      const objects = [];
+      const addObj = (body) => { objects.push(body); return objects.length; };
+      const catalogId = addObj('');
+      const pagesId = addObj('');
+      const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+      const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+      const pageIds = [];
+
+      for (const streamStr of pages) {
+        const contentId = addObj(`<< /Length ${streamStr.length} >>\nstream\n${streamStr}\nendstream`);
+        const pageId = addObj(
+          `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+          `/Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> ` +
+          `/Contents ${contentId} 0 R >>`
+        );
+        pageIds.push(pageId);
+      }
+
+      objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+      objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      for (let i = 0; i < objects.length; i++) {
+        offsets.push(pdf.length);
+        pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+      }
+      const xrefPos = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objects.length; i++) {
+        pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    function downloadTradePDFWithDate() {
+      const rows = getSortedTradeRows();
+      const bhavDate = latestUploadedDate || 'No EOD Uploaded';
+      const seg = document.getElementById('trade-segment-select')?.value || 'Cash';
+      const generatedAt = formatUploadTimestamp(new Date());
+
+      const columns = [
+        { label: '#', width: 34, align: 'left' },
+        { label: 'Symbol', width: 110, align: 'left' },
+        { label: 'Valuation Action', width: 256, align: 'left' },
+        { label: 'PIT PE', width: 72, align: 'right' },
+        { label: 'TTC PE', width: 72, align: 'right' },
+        { label: 'PIT Price', width: 88, align: 'right' },
+        { label: 'TTC Price', width: 88, align: 'right' },
+      ];
+
+      const tableRows = rows.slice(0, 500).map((r, idx) => [
+        String(idx + 1),
+        r.symbol,
+        r.action,
+        r.pitPE ? Number(r.pitPE).toFixed(2) : '-',
+        r.ttcPE ? Number(r.ttcPE).toFixed(2) : '-',
+        r.pitPrice ? 'Rs ' + Number(r.pitPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-',
+        r.ttcPrice ? 'Rs ' + Number(r.ttcPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-',
+      ]);
+
+      const blob = buildTablePDFBlob({
+        title: `ScanNSE Trade Candidates  |  Bhavcopy EOD: ${bhavDate}`,
+        subtitle: `Segment: ${seg}   |   Matches: ${rows.length}   |   Generated: ${generatedAt}`,
+        columns,
+        rows: tableRows,
+      });
+
+      const dateSlug = latestUploadedDate || 'no_bhavcopy';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `scannse_trade_candidates_${dateSlug}.pdf`;
+      a.click();
+      showToast(`Downloaded table PDF (${bhavDate})`);
+    }
+
+    // --- Navigation & Saved Scans (with Edit + Criteria Text) ---
+    function switchTab(tab) {
+      ['screener','explore','myscans','fundamentals','valuation','trade','admin'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('border-indigo-600', active); btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('border-transparent', !active); btn.classList.toggle('text-slate-600', !active);
+      });
+      if (tab === 'myscans') renderMyScans();
+      if (tab === 'fundamentals') renderFundamentalsView();
+      if (tab === 'valuation') renderValuationSection();
+      if (tab === 'trade') runTradeFilter();
+      if (tab === 'admin') { renderBhavcopyCalendar(); updateMappingMetaLabel(); }
+    }
+    function renderExplore() {
+      document.getElementById('view-explore').innerHTML = PRESET_SCANS.map((p, i) => `
+        <div onclick="applyPreset(${i})" class="bg-white border rounded-xl p-5 hover:border-indigo-400 cursor-pointer space-y-2">
+          <div class="font-bold text-slate-900">${p.title}</div>
+          <div class="text-xs text-slate-500">${formatSavedScanCriteria(p, 'screener')}</div>
+          <div class="text-xs text-indigo-600 font-semibold">Load &amp; Run →</div>
+        </div>
+      `).join('');
+    }
+    function applyPreset(i) { const p = PRESET_SCANS[i]; filters = p.filters.map(f => ({...f, id: nextFilterId++})); document.getElementById('segment-select').value = p.segment; renderFilters(); switchTab('screener'); runScan(); }
+
+    let saveModalKind = 'screener';
+    let editingSavedRef = null;
+    function getSavedScans() { try { return JSON.parse(localStorage.getItem(SCANS_KEY) || '[]'); } catch { return []; } }
+    function getSavedTradeFilters() { try { return JSON.parse(localStorage.getItem(TRADE_FILTERS_KEY) || '[]'); } catch { return []; } }
+    function updateScansBadge() { const el = document.getElementById('my-scans-badge'); if (el) el.textContent = getSavedScans().length + getSavedTradeFilters().length; }
+
+    function buildCurrentDraftPayload(kind) {
+      if (kind === 'trade') {
+        return {
+          segment: document.getElementById('trade-segment-select').value,
+          matchMode: document.getElementById('trade-match-mode').value,
+          actions: Array.from(selectedTradeActions),
+          filters: tradeFilters.map(({ id, ...rest }) => rest),
+        };
+      }
+      return {
+        segment: document.getElementById('segment-select').value,
+        matchMode: document.getElementById('match-mode').value,
+        filters: filters.map(({ id, ...rest }) => rest),
+      };
+    }
+
+    function openSaveModal(kind = 'screener', editIndex = null) {
+      saveModalKind = kind;
+      editingSavedRef = (editIndex !== null && editIndex >= 0) ? { kind, index: editIndex } : null;
+      const isEdit = !!editingSavedRef;
+      document.querySelector('#save-modal h3').textContent = isEdit
+        ? (kind === 'trade' ? 'Edit Trade Filter' : 'Edit Scan')
+        : (kind === 'trade' ? 'Save Trade Filter' : 'Save Scan');
+      const inputEl = document.getElementById('save-scan-name');
+      inputEl.placeholder = kind === 'trade' ? 'Trade filter name' : 'Scan name';
+
+      if (isEdit) {
+        const list = kind === 'trade' ? getSavedTradeFilters() : getSavedScans();
+        const existing = list[editIndex];
+        inputEl.value = existing?.title || '';
+        document.getElementById('save-scan-preview').textContent = existing
+          ? `Criteria: ${formatSavedScanCriteria(existing, kind)}`
+          : '';
+      } else {
+        inputEl.value = '';
+        const draft = buildCurrentDraftPayload(kind);
+        document.getElementById('save-scan-preview').textContent = `Criteria: ${formatSavedScanCriteria(draft, kind)}`;
+      }
+      document.getElementById('save-modal').classList.remove('hidden');
+    }
+    function closeSaveModal() { editingSavedRef = null; document.getElementById('save-modal').classList.add('hidden'); }
+    function confirmSaveScan() {
+      const name = document.getElementById('save-scan-name').value.trim(); if (!name) return;
+      if (saveModalKind === 'trade') {
+        const list = getSavedTradeFilters();
+        if (editingSavedRef && editingSavedRef.kind === 'trade' && list[editingSavedRef.index]) {
+          list[editingSavedRef.index] = { ...list[editingSavedRef.index], title: name };
+        } else {
+          list.unshift({ title: name, ...buildCurrentDraftPayload('trade') });
+        }
+        try { localStorage.setItem(TRADE_FILTERS_KEY, JSON.stringify(list)); } catch (_) {}
+      } else {
+        const list = getSavedScans();
+        if (editingSavedRef && editingSavedRef.kind === 'screener' && list[editingSavedRef.index]) {
+          list[editingSavedRef.index] = { ...list[editingSavedRef.index], title: name };
+        } else {
+          list.unshift({ title: name, ...buildCurrentDraftPayload('screener') });
+        }
+        try { localStorage.setItem(SCANS_KEY, JSON.stringify(list)); } catch (_) {}
+      }
+      updateScansBadge(); renderMyScans(); closeSaveModal(); showToast('Saved');
+    }
+
+    function editSavedTradeFilter(i) {
+      const t = getSavedTradeFilters()[i]; if (!t) return;
+      tradeFilters = (t.filters || []).map(f => ({ ...f, id: nextTradeFilterId++ }));
+      if (t.segment) document.getElementById('trade-segment-select').value = t.segment;
+      if (t.matchMode) document.getElementById('trade-match-mode').value = t.matchMode;
+      selectedTradeActions = new Set((t.actions || TRADE_ACTION_OPTIONS).filter(a => TRADE_ACTION_OPTIONS.includes(a)));
+      renderTradeActionOptions(); renderTradeFilters(); switchTab('trade'); runTradeFilter();
+      openSaveModal('trade', i);
+    }
+    function editSavedScan(i) {
+      const s = getSavedScans()[i]; if (!s) return;
+      filters = (s.filters || []).map(f => ({ ...f, id: nextFilterId++ }));
+      if (s.segment) document.getElementById('segment-select').value = s.segment;
+      if (s.matchMode) document.getElementById('match-mode').value = s.matchMode;
+      renderFilters(); switchTab('screener'); runScan();
+      openSaveModal('screener', i);
+    }
+
+    function renderMyScans() {
+      const scans = getSavedScans(), tradeSaved = getSavedTradeFilters();
+      updateScansBadge();
+      const cards = [
+        ...tradeSaved.map((t, i) => `
+          <div class="bg-white border rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">Trade Filter</div>
+              <div class="font-bold text-slate-900">${t.title}</div>
+              <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2.5 leading-relaxed">${formatSavedScanCriteria(t, 'trade')}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="loadSavedTradeFilter(${i})" class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-lg cursor-pointer">Load &amp; Run</button>
+              <button onclick="editSavedTradeFilter(${i})" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg cursor-pointer">Edit</button>
+              <button onclick="deleteSavedTradeFilter(${i})" class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `),
+        ...scans.map((s, i) => `
+          <div class="bg-white border rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-indigo-600">Technical Scan</div>
+              <div class="font-bold text-slate-900">${s.title}</div>
+              <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2.5 leading-relaxed">${formatSavedScanCriteria(s, 'screener')}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="loadSaved(${i})" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg cursor-pointer">Run</button>
+              <button onclick="editSavedScan(${i})" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg cursor-pointer">Edit</button>
+              <button onclick="deleteSavedScan(${i})" class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `),
+      ];
+      document.getElementById('myscans-container').innerHTML = cards.length ? cards.join('') : '<p class="text-sm text-slate-500">No saved scans or trade filters yet.</p>';
+    }
+    function deleteSavedScan(i) { const list = getSavedScans(); list.splice(i, 1); try { localStorage.setItem(SCANS_KEY, JSON.stringify(list)); } catch (_) {} renderMyScans(); }
+    function deleteSavedTradeFilter(i) { const list = getSavedTradeFilters(); list.splice(i, 1); try { localStorage.setItem(TRADE_FILTERS_KEY, JSON.stringify(list)); } catch (_) {} renderMyScans(); }
+    function loadSavedTradeFilter(i) {
+      const t = getSavedTradeFilters()[i]; if (!t) return;
+      tradeFilters = (t.filters || []).map(f => ({ ...f, id: nextTradeFilterId++ }));
+      if (t.segment) document.getElementById('trade-segment-select').value = t.segment;
+      if (t.matchMode) document.getElementById('trade-match-mode').value = t.matchMode;
+      selectedTradeActions = new Set((t.actions || TRADE_ACTION_OPTIONS).filter(a => TRADE_ACTION_OPTIONS.includes(a)));
+      renderTradeActionOptions(); renderTradeFilters(); switchTab('trade'); runTradeFilter();
+    }
+    function loadSaved(i) {
+      const s = getSavedScans()[i]; if (!s) return;
+      filters = (s.filters || []).map(f => ({...f, id: nextFilterId++}));
+      if (s.segment) document.getElementById('segment-select').value = s.segment;
+      if (s.matchMode) document.getElementById('match-mode').value = s.matchMode;
+      renderFilters(); switchTab('screener'); runScan();
+    }
+
+    // --- Modal Statements & Japanese Candlestick Chart (SMA 20 & SMA 200) ---
+    function renderStatementTable(block, title) {
+      if (!block || !block.rows || !block.rows.length) return `<p class="text-sm text-slate-500">No ${title} data available for this symbol. Upload its Screener.in .xlsx file in Admin Console.</p>`;
+      return `<table class="w-full text-xs border-collapse border border-slate-200"><thead><tr class="bg-slate-100 text-slate-700"><th class="px-3 py-2 text-left border border-slate-200 sticky left-0 bg-slate-100">Line Item</th>${block.periods.map(p => `<th class="px-3 py-2 text-right border border-slate-200 whitespace-nowrap">${p}</th>`).join('')}</tr></thead><tbody>${block.rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-3 py-2 font-semibold text-slate-800 border border-slate-200 sticky left-0 bg-white whitespace-nowrap">${r.label}</td>${r.values.map(v => `<td class="px-3 py-2 text-right border border-slate-200 tabular-nums">${v ? v.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function drawCandlestickChart(stock) {
+      const canvas = document.getElementById('stock-chart-canvas');
+      if (!canvas || !stock || !stock.bars || !stock.bars.length) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const cssW = rect.width || canvas.parentElement?.clientWidth || 700;
+      const cssH = rect.height || 288;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const allBars = stock.bars;
+      const closes = allBars.map(b => b.close);
+      const sma20Full = closes.map((_, i) => i >= 19 ? smaAt(closes, i, 20) : null);
+      const sma200Full = closes.map((_, i) => i >= 199 ? smaAt(closes, i, 200) : null);
+
+      const displayCount = Math.min(allBars.length, 120);
+      const startIdx = allBars.length - displayCount;
+      const bars = allBars.slice(startIdx);
+      const sma20 = sma20Full.slice(startIdx);
+      const sma200 = sma200Full.slice(startIdx);
+
+      const pad = { top: 28, right: 62, bottom: 24, left: 10 };
+      const plotW = Math.max(10, cssW - pad.left - pad.right);
+      const plotH = Math.max(10, cssH - pad.top - pad.bottom);
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        if (b.low < minP) minP = b.low;
+        if (b.high > maxP) maxP = b.high;
+        if (sma20[i] != null) {
+          if (sma20[i] < minP) minP = sma20[i];
+          if (sma20[i] > maxP) maxP = sma20[i];
+        }
+        if (sma200[i] != null) {
+          if (sma200[i] < minP) minP = sma200[i];
+          if (sma200[i] > maxP) maxP = sma200[i];
+        }
+      }
+      if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return;
+      const rangePad = Math.max((maxP - minP) * 0.06, 0.5);
+      minP -= rangePad;
+      maxP += rangePad;
+      const span = Math.max(maxP - minP, 1);
+
+      const stepX = plotW / Math.max(bars.length, 1);
+      const xAt = (i) => pad.left + i * stepX + stepX / 2;
+      const yAt = (price) => pad.top + ((maxP - price) / span) * plotH;
+
+      ctx.font = '11px Inter, ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const gridLines = 5;
+      for (let g = 0; g <= gridLines; g++) {
+        const price = minP + (span * g) / gridLines;
+        const y = yAt(price);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(cssW - pad.right, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('₹' + price.toFixed(1), cssW - pad.right + 6, y);
+      }
+
+      const bodyW = Math.max(2, Math.min(10, stepX * 0.65));
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const x = xAt(i);
+        const isUp = b.close >= b.open;
+        const color = isUp ? '#059669' : '#e11d48';
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yAt(b.high));
+        ctx.lineTo(x, yAt(b.low));
+        ctx.stroke();
+
+        const yOpen = yAt(b.open);
+        const yClose = yAt(b.close);
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(1.2, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyH);
+      }
+
+      function drawSmaLine(series, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < series.length; i++) {
+          if (series[i] == null) { started = false; continue; }
+          const x = xAt(i);
+          const y = yAt(series[i]);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      drawSmaLine(sma20, '#2563eb');
+      drawSmaLine(sma200, '#f59e0b');
+
+      ctx.fillStyle = '#64748b';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.fillText(bars[0].date, pad.left, cssH - pad.bottom + 6);
+      if (bars.length > 2) {
+        ctx.textAlign = 'center';
+        const mid = Math.floor(bars.length / 2);
+        ctx.fillText(bars[mid].date, xAt(mid), cssH - pad.bottom + 6);
+      }
+      ctx.textAlign = 'right';
+      ctx.fillText(bars[bars.length - 1].date, cssW - pad.right, cssH - pad.bottom + 6);
+
+      const lastSma20 = sma20.at(-1);
+      const lastSma200 = sma200.at(-1);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = '600 11px Inter, ui-sans-serif, system-ui, sans-serif';
+
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText(`SMA 20: ${lastSma20 != null ? '₹' + lastSma20.toFixed(2) : 'Need 20d'}`, pad.left + 4, 14);
+
+      ctx.fillStyle = '#d97706';
+      ctx.fillText(`SMA 200: ${lastSma200 != null ? '₹' + lastSma200.toFixed(2) : 'Need 200d'}`, pad.left + 135, 14);
+    }
+
+    function switchModalTab(tab) {
+      ['overview','pnl','quarters','bs','cf','valuation'].forEach(t => document.getElementById(`mtab-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.mtab').forEach(btn => {
+        const active = btn.dataset.mtab === tab;
+        btn.classList.toggle('border-indigo-600', active); btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('border-transparent', !active); btn.classList.toggle('text-slate-600', !active);
+      });
+      if (tab === 'overview' && activeModalSymbol) {
+        const s = STOCKS.find(x => x.symbol === activeModalSymbol);
+        if (s) requestAnimationFrame(() => drawCandlestickChart(s));
+      }
+    }
+
+    function openChartModal(symbol) {
+      activeModalSymbol = symbol;
+      const s = STOCKS.find(x => x.symbol === symbol), f = FUNDAMENTALS[symbol];
+      if (!s && !f) return;
+      document.getElementById('modal-symbol').textContent = f?.name ? `${symbol} — ${f.name}` : symbol;
+      document.getElementById('modal-price').textContent = s ? `₹${s.close}` : (f?.cmp ? `₹${f.cmp}` : '');
+      const statsEl = document.getElementById('modal-stats'), canvas = document.getElementById('stock-chart-canvas');
+      if (s) {
+        canvas.classList.remove('hidden');
+        statsEl.innerHTML = [
+          [`RSI(${colPeriods.rsi})`, getDynamicMetric(s, 'rsi', colPeriods.rsi).cur],
+          [`SMA(${colPeriods.sma1})`, getDynamicMetric(s, 'sma', colPeriods.sma1).cur],
+          [`SMA(${colPeriods.sma2})`, getDynamicMetric(s, 'sma', colPeriods.sma2).cur],
+          ['Delivery %', `${s.delivPer}%`]
+        ].map(([k, v]) => `<div class="bg-slate-50 border rounded-lg p-2"><div class="text-slate-500">${k}</div><div class="font-semibold">${v}</div></div>`).join('');
+      } else {
+        canvas.classList.add('hidden');
+        statsEl.innerHTML = '';
+      }
+      const fundBox = document.getElementById('modal-fund-box');
+      if (f) {
+        const val = computeMySheetValuation(f, parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3, document.getElementById('val-auto-pe')?.checked ?? true);
+        fundBox.classList.remove('hidden');
+        document.getElementById('modal-fund-grid').innerHTML = [
+          ['Mkt Cap (Cr)', f.marketCap ? f.marketCap.toLocaleString('en-IN') : '-'],
+          ['Implied P/E', val.pitPE ? val.pitPE.toFixed(2) : '-'],
+          ['TTC P/E', val.ttcPE ? val.ttcPE.toFixed(2) : '-'],
+          ['ROE', f.roe ? f.roe.toFixed(1) + '%' : '-'],
+          ['Debt/Eq', f.debtToEq ? f.debtToEq.toFixed(2) : '-']
+        ].map(([k, v]) => `<div class="bg-indigo-50/50 border border-indigo-100 rounded-lg p-2"><div class="text-slate-500">${k}</div><div class="font-semibold">${v}</div></div>`).join('');
+      } else {
+        fundBox.classList.add('hidden');
+      }
+      const st = f?.statements || {};
+      document.getElementById('mtab-pnl').innerHTML = renderStatementTable(st.pnl, 'Profit & Loss');
+      document.getElementById('mtab-quarters').innerHTML = renderStatementTable(st.quarters, 'Quarters');
+      document.getElementById('mtab-bs').innerHTML = renderStatementTable(st.balanceSheet, 'Balance Sheet');
+      document.getElementById('mtab-cf').innerHTML = renderStatementTable(st.cashFlow, 'Cash Flow');
+      document.getElementById('mtab-valuation').innerHTML = renderValuationHTML(f, parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3, document.getElementById('val-auto-pe')?.checked ?? true);
+
+      switchModalTab('overview');
+      document.getElementById('chart-modal').classList.remove('hidden');
+      if (s) requestAnimationFrame(() => drawCandlestickChart(s));
+    }
+
+    function closeChartModal() { document.getElementById('chart-modal').classList.add('hidden'); }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2800); }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      renderFilters(); renderTradeActionOptions(); renderTradeFilters(); renderExplore(); loadSymbolMappings();
+      await loadFundamentals();
+      renderFundamentalsView(); renderValuationSection(); runTradeFilter();
+      renderBhavcopyCalendar(); updateScansBadge(); updateTradeBhavcopyHeader();
+      try {
+        const existing = await loadAllSymbolsFromDB();
+        if (existing.length) {
+          existing.forEach(item => memoryBarsMap.set(item.symbol, item.bars || []));
+          rebuildStocksFromMap(memoryBarsMap, true);
+          rebuildCalendarDateIndex(memoryBarsMap);
+          renderFundamentalsView(); renderValuationSection(); runTradeFilter();
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
