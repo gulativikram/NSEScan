@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScanNSE — 200-Day NSE EQ Screener, Fundamentals &amp; Valuation</title>
+  <title>ScanNSE — Quant, Technical, Fundamentals, Valuation &amp; Backtest</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -21,7 +21,7 @@
   <!-- TOP BAR -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('screener')">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('quant')">
         <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xs">NSE</div>
         <div>
           <span class="text-lg font-bold text-slate-900">Scan<span class="text-indigo-600">NSE</span></span>
@@ -30,18 +30,20 @@
       </div>
 
       <nav class="hidden md:flex items-center gap-1 h-full">
-        <button data-tab="screener" onclick="switchTab('screener')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 cursor-pointer">Technical Screener</button>
-        <button data-tab="explore" onclick="switchTab('explore')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Explore Scans</button>
-        <button data-tab="myscans" onclick="switchTab('myscans')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">
-          My Scans <span id="my-scans-badge" class="ml-1 px-1.5 py-0.5 text-[11px] bg-slate-100 rounded-full">0</span>
-        </button>
+        <button data-tab="quant" onclick="switchTab('quant')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 cursor-pointer">Quant Screener</button>
+        <button data-tab="screener" onclick="switchTab('screener')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Technical Screener</button>
         <button data-tab="fundamentals" onclick="switchTab('fundamentals')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Fundamentals</button>
         <button data-tab="valuation" onclick="switchTab('valuation')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Valuation</button>
         <button data-tab="trade" onclick="switchTab('trade')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Trade</button>
+        <button data-tab="backtest" onclick="switchTab('backtest')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Backtest</button>
+        <button data-tab="myscans" onclick="switchTab('myscans')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">
+          My Scans <span id="my-scans-badge" class="ml-1 px-1.5 py-0.5 text-[11px] bg-slate-100 rounded-full">0</span>
+        </button>
         <button data-tab="admin" onclick="switchTab('admin')" class="nav-tab px-3.5 h-full text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 cursor-pointer">Admin Console</button>
       </nav>
 
       <div class="flex items-center gap-2">
+        <button onclick="switchTab('backtest')" class="md:hidden px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg cursor-pointer">Backtest</button>
         <button onclick="switchTab('admin')" class="md:hidden px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg cursor-pointer">Admin</button>
         <span id="data-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
@@ -53,8 +55,115 @@
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+    <!-- QUANT SCREENER TAB (Default First Tab) -->
+    <section id="view-quant" class="space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Quant Screener — Daily Drift, Z Value &amp; Significant Moves</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Annualized 10D Drift (<code>r_10</code>), 20D <code>Z Value</code>, and Significant Move Up/Down (<code>ave ± 1.5 × SD</code> from daily returns).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+            <span>Segment:</span>
+            <select id="quant-segment-select" onchange="runQuantScan()" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1.5 text-sm">
+              <option value="Cash">Cash (All EQ)</option>
+              <option value="Nifty 50">Nifty 50</option>
+              <option value="Bank Nifty">Bank Nifty</option>
+              <option value="IT">IT</option>
+              <option value="Auto">Auto</option>
+              <option value="Pharma">Pharma</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <!-- Drift Filter -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Drift (r_10)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="quant-drift-op" onchange="toggleQuantRangeInputs()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-medium">
+                <option value="any">Any</option>
+                <option value="gt">&gt;</option>
+                <option value="gte">&gt;=</option>
+                <option value="lt">&lt;</option>
+                <option value="lte">&lt;=</option>
+                <option value="between">Between</option>
+              </select>
+              <input id="quant-drift-val1" type="number" step="0.05" placeholder="Min/Val" class="w-20 px-2 py-1.5 text-xs border border-slate-300 rounded-lg" />
+              <input id="quant-drift-val2" type="number" step="0.05" placeholder="Max" class="hidden w-20 px-2 py-1.5 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <!-- Z Value Filter -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Z Value (20D)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="quant-z-op" onchange="toggleQuantRangeInputs()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-medium">
+                <option value="any">Any</option>
+                <option value="gt">&gt;</option>
+                <option value="gte">&gt;=</option>
+                <option value="lt">&lt;</option>
+                <option value="lte">&lt;=</option>
+                <option value="between">Between</option>
+              </select>
+              <input id="quant-z-val1" type="number" step="0.1" placeholder="Min/Val" class="w-20 px-2 py-1.5 text-xs border border-slate-300 rounded-lg" />
+              <input id="quant-z-val2" type="number" step="0.1" placeholder="Max" class="hidden w-20 px-2 py-1.5 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <!-- Significant Move SD Multiplier -->
+          <div class="flex items-center gap-2">
+            <div class="space-y-1">
+              <label class="block text-[11px] font-semibold text-slate-600">SD Mult</label>
+              <input id="quant-sd-mult" type="number" step="0.1" value="1.5" class="w-20 px-2 py-1.5 text-xs border border-slate-300 rounded-lg font-semibold" />
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button onclick="resetQuantFilters()" class="px-3.5 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Reset</button>
+            <button onclick="runQuantScan()" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer">Run Quant Scan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class="text-base font-semibold text-slate-900">Quant Results</h2>
+            <span id="quant-count-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 matches</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <input id="quant-search" type="text" oninput="renderQuantTable()" placeholder="Search symbol..." class="w-52 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            <button onclick="exportQuantCSV()" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <th onclick="sortQuantBy('symbol')" class="px-4 py-3 cursor-pointer">Symbol</th>
+                <th onclick="sortQuantBy('close')" class="px-4 py-3 text-right cursor-pointer">Close (₹)</th>
+                <th onclick="sortQuantBy('pctChange')" class="px-4 py-3 text-right cursor-pointer">% Chg</th>
+                <th onclick="sortQuantBy('drift')" class="px-4 py-3 text-right cursor-pointer">Drift (r_10)</th>
+                <th onclick="sortQuantBy('z')" class="px-4 py-3 text-right cursor-pointer">Z Value</th>
+                <th onclick="sortQuantBy('r20')" class="px-4 py-3 text-right cursor-pointer">r_20</th>
+                <th onclick="sortQuantBy('volatility')" class="px-4 py-3 text-right cursor-pointer">Volatility (Col G)</th>
+                <th onclick="sortQuantBy('sigMoveUp')" class="px-4 py-3 text-right cursor-pointer">Significant Move Up</th>
+                <th onclick="sortQuantBy('sigMoveDown')" class="px-4 py-3 text-right cursor-pointer">Significant Move Down</th>
+              </tr>
+            </thead>
+            <tbody id="quant-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- TECHNICAL SCREENER TAB -->
-    <section id="view-screener" class="space-y-6">
+    <section id="view-screener" class="hidden space-y-6">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
           <span>Stock passes</span>
@@ -93,20 +202,30 @@
             <h2 class="text-base font-semibold text-slate-900">Scan Results</h2>
             <span id="results-count-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 matches</span>
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
-              <span>RSI Col:</span>
-              <input id="col-rsi-period" type="number" min="1" max="200" value="14" onchange="updateColumnPeriods()" class="w-14 px-2 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+              <span>RSI:</span>
+              <input id="col-rsi-period" type="number" min="1" max="200" value="14" onchange="updateColumnPeriods()" class="w-12 px-1.5 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
             </label>
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
               <span>SMA A:</span>
-              <input id="col-sma1-period" type="number" min="1" max="250" value="20" onchange="updateColumnPeriods()" class="w-14 px-2 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+              <input id="col-sma1-period" type="number" min="1" max="250" value="20" onchange="updateColumnPeriods()" class="w-12 px-1.5 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
             </label>
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
               <span>SMA B:</span>
-              <input id="col-sma2-period" type="number" min="1" max="250" value="50" onchange="updateColumnPeriods()" class="w-14 px-2 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+              <input id="col-sma2-period" type="number" min="1" max="250" value="50" onchange="updateColumnPeriods()" class="w-12 px-1.5 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+              <span>EMA:</span>
+              <select id="col-ema-source" onchange="updateColumnPeriods()" class="px-1.5 py-1 border border-slate-300 rounded-md font-semibold text-slate-800 bg-white">
+                <option value="close">Close</option>
+                <option value="open">Open</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+              <input id="col-ema-period" type="number" min="1" max="250" value="9" onchange="updateColumnPeriods()" class="w-12 px-1.5 py-1 border border-slate-300 rounded-md font-semibold text-slate-800" />
             </label>
           </div>
           <div class="flex items-center gap-2.5">
-            <input id="search-input" type="text" oninput="renderResultsTable()" placeholder="Search symbol..." class="w-52 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            <input id="search-input" type="text" oninput="renderResultsTable()" placeholder="Search symbol..." class="w-48 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
             <button onclick="exportCSV()" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
           </div>
         </div>
@@ -124,6 +243,7 @@
                 <th id="th-rsi" onclick="sortBy('rsiCol')" class="px-4 py-3 text-right cursor-pointer">RSI(14)</th>
                 <th id="th-sma1" onclick="sortBy('sma1Col')" class="px-4 py-3 text-right cursor-pointer">SMA(20)</th>
                 <th id="th-sma2" onclick="sortBy('sma2Col')" class="px-4 py-3 text-right cursor-pointer">SMA(50)</th>
+                <th id="th-ema" onclick="sortBy('emaCol')" class="px-4 py-3 text-right cursor-pointer">EMA(Close, 9)</th>
               </tr>
             </thead>
             <tbody id="results-tbody" class="divide-y divide-slate-100"></tbody>
@@ -132,17 +252,9 @@
       </div>
     </section>
 
-    <!-- EXPLORE TAB -->
-    <section id="view-explore" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4"></section>
-
-    <!-- MY SCANS TAB -->
-    <section id="view-myscans" class="hidden space-y-4">
-      <div id="myscans-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- FUNDAMENTALS TAB (Clean view; uploads moved to Admin Console) -->
+    <!-- FUNDAMENTALS TAB -->
     <section id="view-fundamentals" class="hidden space-y-6">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Company Fundamental Data (Screener.in)</h2>
@@ -155,21 +267,30 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse">
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Filter by Action:</span>
+          <div id="fund-action-checkboxes" class="flex flex-wrap items-center gap-1.5"></div>
+          <button type="button" onclick="setAllFundActions(true)" class="px-2 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md cursor-pointer">All</button>
+          <button type="button" onclick="setAllFundActions(false)" class="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">Clear</button>
+        </div>
+
+        <div class="overflow-x-auto lg:overflow-x-hidden">
+          <table class="w-full table-fixed text-xs text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
-                <th class="px-4 py-3">Symbol</th>
-                <th class="px-3 py-3 text-right">Mkt Cap (Cr)</th>
-                <th class="px-3 py-3 text-right">CMP (₹)</th>
-                <th class="px-3 py-3 text-right">Implied P/E (P13)</th>
-                <th class="px-3 py-3 text-right">TTC P/E (P14)</th>
-                <th class="px-3 py-3 text-right">ROE %</th>
-                <th class="px-3 py-3 text-right">Debt/Eq</th>
-                <th class="px-3 py-3 text-right">Sales Gr %</th>
-                <th class="px-3 py-3 text-right">Profit Gr %</th>
-                <th class="px-3 py-3">Action (P16)</th>
-                <th class="px-3 py-3">Uploaded</th>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase leading-tight text-slate-500">
+                <th onclick="sortFundamentalsBy('symbol')" class="w-[12%] pl-2.5 pr-1.5 py-2 cursor-pointer select-none">Symbol <span id="fsort-symbol" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('marketCap')" class="w-[8%] px-1.5 py-2 text-right cursor-pointer select-none">Mkt Cap<br/>(Cr) <span id="fsort-marketCap" class="text-indigo-600">▼</span></th>
+                <th onclick="sortFundamentalsBy('cmp')" class="w-[7%] px-1.5 py-2 text-right cursor-pointer select-none">CMP<br/>(₹) <span id="fsort-cmp" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('pitPE')" class="w-[6%] px-1.5 py-2 text-right cursor-pointer select-none">Implied<br/>P/E <span id="fsort-pitPE" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('ttcPE')" class="w-[6%] px-1.5 py-2 text-right cursor-pointer select-none">TTC<br/>P/E <span id="fsort-ttcPE" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('pitPrice')" class="w-[7%] px-1.5 py-2 text-right cursor-pointer select-none">PIT<br/>Price <span id="fsort-pitPrice" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('ttcPrice')" class="w-[7%] px-1.5 py-2 text-right cursor-pointer select-none">TTC<br/>Price <span id="fsort-ttcPrice" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('roe')" class="w-[6%] px-1.5 py-2 text-right cursor-pointer select-none">ROE<br/>% <span id="fsort-roe" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('debtToEq')" class="w-[6%] px-1.5 py-2 text-right cursor-pointer select-none">Debt/<br/>Eq <span id="fsort-debtToEq" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('salesGrowth')" class="w-[6%] px-1.5 py-2 text-right cursor-pointer select-none">Sales<br/>Gr % <span id="fsort-salesGrowth" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('profitGrowth')" class="w-[6%] px-1.5 py-2 text-right cursor-pointer select-none">Profit<br/>Gr % <span id="fsort-profitGrowth" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('action')" class="w-[15%] px-1.5 py-2 cursor-pointer select-none">Action<br/>(P16) <span id="fsort-action" class="text-slate-300">↕</span></th>
+                <th onclick="sortFundamentalsBy('uploadedAt')" class="w-[8%] pl-1.5 pr-2.5 py-2 cursor-pointer select-none">Uploaded <span id="fsort-uploadedAt" class="text-slate-300">↕</span></th>
               </tr>
             </thead>
             <tbody id="fund-tbody" class="divide-y divide-slate-100"></tbody>
@@ -266,10 +387,15 @@
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <th onclick="sortTradeBy('symbol')" class="px-4 py-3 cursor-pointer">Symbol</th>
                 <th onclick="sortTradeBy('action')" class="px-4 py-3 cursor-pointer">Valuation Action</th>
+                <th onclick="sortTradeBy('marketCap')" class="px-4 py-3 text-right cursor-pointer">Market Cap (Cr)</th>
+                <th onclick="sortTradeBy('tradedValue')" class="px-4 py-3 text-right cursor-pointer">Traded Value</th>
                 <th onclick="sortTradeBy('pitPE')" class="px-4 py-3 text-right cursor-pointer">Point in Time PE</th>
                 <th onclick="sortTradeBy('ttcPE')" class="px-4 py-3 text-right cursor-pointer">TTC PE</th>
                 <th onclick="sortTradeBy('pitPrice')" class="px-4 py-3 text-right cursor-pointer">PIT Price</th>
                 <th onclick="sortTradeBy('ttcPrice')" class="px-4 py-3 text-right cursor-pointer">TTC Price</th>
+                <th onclick="sortTradeBy('drift')" class="px-4 py-3 text-right cursor-pointer">Drift (r_10)</th>
+                <th onclick="sortTradeBy('volatility')" class="px-4 py-3 text-right cursor-pointer">Volatility</th>
+                <th onclick="sortTradeBy('z')" class="px-4 py-3 text-right cursor-pointer">Z Value</th>
               </tr>
             </thead>
             <tbody id="trade-tbody" class="divide-y divide-slate-100"></tbody>
@@ -278,9 +404,129 @@
       </div>
     </section>
 
+    <!-- BACKTEST TAB -->
+    <section id="view-backtest" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Top Bar: As-of-Date + Saved Filter Loader -->
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Point-in-Time Backtest</h2>
+              <p class="text-xs text-slate-500 mt-0.5">All Bhavcopy bars after the selected <strong>As of Date</strong> are strictly ignored.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-white border border-indigo-200 rounded-lg px-3 py-1.5 shadow-xs">
+              <label for="bt-as-of-date" class="text-xs font-bold text-indigo-700 uppercase tracking-wide whitespace-nowrap">As of Date:</label>
+              <select id="bt-as-of-date" onchange="updateBacktestStatusBadge(); runBacktest();" class="text-sm font-semibold text-slate-900 bg-transparent outline-none cursor-pointer">
+                <option value="">No EOD Loaded</option>
+              </select>
+            </div>
+            <span id="bt-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              0 sessions • 0 symbols
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bt-saved-select" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white text-slate-800 max-w-xs">
+              <option value="">-- Load Saved Scan / Trade Filter --</option>
+            </select>
+            <button type="button" onclick="loadSavedIntoBacktest()" class="px-3.5 py-1.5 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer">Load</button>
+          </div>
+        </div>
+
+        <!-- Filter Builder Controls -->
+        <div class="px-5 py-3.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
+            <span>Stock passes</span>
+            <select id="bt-match-mode" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1 text-sm">
+              <option value="all">all</option>
+              <option value="any">any</option>
+            </select>
+            <span>filters in</span>
+            <select id="bt-segment-select" class="bg-white border border-slate-300 text-indigo-700 font-semibold rounded-lg px-2.5 py-1 text-sm">
+              <option value="Cash">Cash (All EQ)</option>
+              <option value="Nifty 50">Nifty 50</option>
+              <option value="Bank Nifty">Bank Nifty</option>
+              <option value="IT">IT</option>
+              <option value="Auto">Auto</option>
+              <option value="Pharma">Pharma</option>
+            </select>
+            <span>segment</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Valuation Action:</span>
+            <div id="bt-action-checkboxes" class="flex flex-wrap items-center gap-1.5"></div>
+            <button type="button" onclick="setAllBacktestActions(true)" class="px-2 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md cursor-pointer">All</button>
+            <button type="button" onclick="setAllBacktestActions(false)" class="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">Clear</button>
+          </div>
+        </div>
+
+        <div class="p-5">
+          <div id="bt-filter-rows-container" class="space-y-3"></div>
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onclick="addBacktestFilterRow()" class="px-3.5 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer">+ Add Filter</button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="resetBacktestFilters()" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Reset</button>
+              <button type="button" onclick="exportBacktestCSV()" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
+              <button type="button" onclick="runBacktest()" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer">Run Backtest</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backtest Results Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-base font-semibold text-slate-900">Backtest Results</h2>
+            <span id="bt-count-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 matches</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <input id="bt-search-input" type="text" oninput="renderBacktestTable()" placeholder="Search symbol or action..." class="w-60 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <th onclick="sortBacktestBy('symbol')" class="px-3.5 py-3 cursor-pointer">Symbol</th>
+                <th onclick="sortBacktestBy('lastDate')" class="px-3.5 py-3 cursor-pointer whitespace-nowrap">As-of Date</th>
+                <th onclick="sortBacktestBy('days')" class="px-3 py-3 text-right cursor-pointer">Days</th>
+                <th onclick="sortBacktestBy('close')" class="px-3.5 py-3 text-right cursor-pointer">Close (₹)</th>
+                <th onclick="sortBacktestBy('pctChange')" class="px-3.5 py-3 text-right cursor-pointer">% Chg</th>
+                <th onclick="sortBacktestBy('volume')" class="px-3.5 py-3 text-right cursor-pointer">Volume</th>
+                <th onclick="sortBacktestBy('delivPer')" class="px-3.5 py-3 text-right cursor-pointer">Deliv %</th>
+                <th onclick="sortBacktestBy('rsi14')" class="px-3.5 py-3 text-right cursor-pointer">RSI(14)</th>
+                <th onclick="sortBacktestBy('sma20')" class="px-3.5 py-3 text-right cursor-pointer">SMA(20)</th>
+                <th onclick="sortBacktestBy('ema9')" class="px-3.5 py-3 text-right cursor-pointer">EMA(9)</th>
+                <th onclick="sortBacktestBy('drift')" class="px-3.5 py-3 text-right cursor-pointer">Drift (r_10)</th>
+                <th onclick="sortBacktestBy('z')" class="px-3.5 py-3 text-right cursor-pointer">Z Value</th>
+                <th onclick="sortBacktestBy('action')" class="px-3.5 py-3 cursor-pointer">Valuation Action (P16)</th>
+              </tr>
+            </thead>
+            <tbody id="bt-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY SCANS TAB -->
+    <section id="view-myscans" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">My Saved Scans &amp; Trade Filters</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Manage your saved scans or export a compiled MIS PDF report of all saved scan results.</p>
+        </div>
+        <button type="button" onclick="generateAllScansMISPDF()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs cursor-pointer">
+          MIS Report (PDF)
+        </button>
+      </div>
+      <div id="myscans-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
     <!-- ADMIN CONSOLE TAB -->
     <section id="view-admin" class="hidden space-y-6">
-      <!-- Batch Bhavcopy Upload -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div id="drop-zone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors">
           <div>
@@ -313,7 +559,7 @@
         </div>
       </div>
 
-      <!-- Bhavcopy Upload Calendar (Green = Uploaded) -->
+      <!-- Bhavcopy Upload Calendar -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -345,7 +591,6 @@
 
       <!-- Split Grid: Screener.in Fundamentals Upload & Symbol Mapping -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Section A: Screener.in Fundamentals Upload -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
           <div>
             <h2 class="text-base font-bold text-slate-900">Screener.in Fundamentals Upload</h2>
@@ -363,7 +608,6 @@
           </div>
         </div>
 
-        <!-- Section B: Symbol Mapping -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
           <div>
             <h2 class="text-base font-bold text-slate-900">Symbol Mapping</h2>
@@ -377,9 +621,27 @@
             <button onclick="exportSymbolMappingsCSV()" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Export CSV</button>
           </div>
         </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4 lg:col-span-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">NSE Volatility Upload (CMVOLT)</h2>
+              <p class="text-xs text-slate-500 mt-1">
+                Upload NSE <code>CMVOLT_*.csv</code> file(s). Picks symbol volatility from <strong>Column G</strong> (Current Day Underlying Daily Volatility) and displays it on the Quant Screener tab.
+              </p>
+              <div id="admin-vol-meta" class="text-xs font-semibold text-indigo-700 mt-2">No volatility file loaded yet.</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <label class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer shadow-xs">
+                Upload Volatility CSV
+                <input id="vol-input" type="file" accept=".csv,text/csv" multiple class="hidden" onchange="handleVolatilityFiles(this.files); this.value='';" />
+              </label>
+              <button onclick="clearVolatility()" class="px-3.5 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 cursor-pointer">Clear</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Fundamentals Bulk Upload Progress & Log -->
       <div id="fund-progress-wrap" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
         <div class="flex justify-between text-xs font-medium text-slate-600">
           <span id="fund-progress-label">Processing fundamentals...</span>
@@ -413,6 +675,7 @@
         <div>
           <span id="modal-symbol" class="text-lg font-bold"></span>
           <span id="modal-price" class="ml-3 text-base font-semibold text-indigo-700"></span>
+          <span id="modal-asof-badge" class="hidden ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-300"></span>
         </div>
         <button onclick="closeChartModal()" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2 cursor-pointer">✕</button>
       </div>
@@ -429,7 +692,7 @@
       <div class="p-5 overflow-y-auto flex-1">
         <div id="mtab-overview" class="space-y-4">
           <canvas id="stock-chart-canvas" class="w-full h-72 block border border-slate-200 rounded-xl bg-white"></canvas>
-          <div id="modal-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+          <div id="modal-stats" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"></div>
           <div id="modal-fund-box" class="hidden border-t pt-3 space-y-2">
             <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Key Ratios (from Data Sheet &amp; P&amp;L)</div>
             <div id="modal-fund-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"></div>
@@ -496,6 +759,8 @@
     const DB_NAME = 'ScanNSE_BhavcopyDB_v2';
     const STORE_NAME = 'bars';
     const FUND_STORE = 'fundamentals';
+    const VOL_STORE = 'volatility';
+    const VOL_META_KEY = 'scannse_volatility_meta_v1';
     const SCANS_KEY = 'scannse_saved_scans_v3';
     const TRADE_FILTERS_KEY = 'scannse_saved_trade_filters_v1';
     const FUND_STORE_KEY = 'scannse_fundamentals_v5';
@@ -526,21 +791,27 @@
       { key: 'close', label: 'Close' }, { key: 'open', label: 'Open' }, { key: 'high', label: 'High' },
       { key: 'low', label: 'Low' }, { key: 'pctChange', label: '% Change' }, { key: 'volume', label: 'Volume' },
       { key: 'delivPer', label: 'Delivery %' }, { key: 'rsi', label: 'RSI (Custom)' }, { key: 'sma', label: 'SMA (Custom)' },
-      { key: 'ema20', label: 'EMA(20)' }, { key: 'macd', label: 'MACD' },
+      { key: 'ema', label: 'EMA (Custom)' }, { key: 'macd', label: 'MACD' },
+    ];
+    const EMA_SOURCES = [
+      { key: 'close', label: 'Close' },
+      { key: 'open', label: 'Open' },
+      { key: 'high', label: 'High' },
+      { key: 'low', label: 'Low' },
     ];
     const OPERATORS = [
       { key: 'gt', label: 'Greater than' }, { key: 'lt', label: 'Less than' },
       { key: 'gte', label: 'Greater or equal' }, { key: 'lte', label: 'Less or equal' },
       { key: 'cross_above', label: 'Crossed above' }, { key: 'cross_below', label: 'Crossed below' },
     ];
-    const PRESET_SCANS = [
-      { title: 'RSI(5) Oversold (< 25)', segment: 'Cash', matchMode: 'all', filters: [{ left: 'rsi', leftPeriod: 5, op: 'lt', rightType: 'number', rightValue: '25', rightPeriod: 14, enabled: true }] },
-      { title: 'RSI(8) Bullish (> 60)', segment: 'Cash', matchMode: 'all', filters: [{ left: 'rsi', leftPeriod: 8, op: 'gt', rightType: 'number', rightValue: '60', rightPeriod: 14, enabled: true }] },
-      { title: 'SMA(20) > SMA(200)', segment: 'Cash', matchMode: 'all', filters: [{ left: 'sma', leftPeriod: 20, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 200, enabled: true }] },
-    ];
 
-    function defaultPeriodFor(key) { return key === 'sma' ? 20 : 14; }
-    function isLookbackIndicator(key) { return key === 'rsi' || key === 'sma'; }
+    function defaultPeriodFor(key) {
+      if (key === 'sma') return 20;
+      if (key === 'ema' || key === 'ema20') return 9;
+      return 14;
+    }
+    function isLookbackIndicator(key) { return key === 'rsi' || key === 'sma' || key === 'ema'; }
+    function isEmaIndicator(key) { return key === 'ema'; }
     function clampPeriod(p, fallback = 14) {
       const n = parseInt(p, 10);
       return Number.isNaN(n) || n < 1 ? fallback : Math.min(n, 250);
@@ -554,34 +825,53 @@
         hour: '2-digit', minute: '2-digit', hour12: true,
       });
     }
-
     function formatShortUploadDate(isoOrDate) {
       if (!isoOrDate) return '-';
       const dt = new Date(isoOrDate);
       if (Number.isNaN(dt.getTime())) return String(isoOrDate);
-      return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
     }
 
     let STOCKS = [];
     let memoryBarsMap = new Map();
     let indicatorCache = new Map();
     let FUNDAMENTALS = {};
+    let VOLATILITY = {};
+    let lastVolUploadInfo = null;
     let lastFundUploadInfo = null;
     let activeModalSymbol = null;
+    let activeModalStockOverride = null;
     let uploadedDateCounts = new Map();
     let latestUploadedDate = '';
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
 
+    // Technical Screener State
     let filters = [
-      { id: 1, left: 'sma', leftPeriod: 20, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 200, enabled: true },
+      { id: 1, left: 'ema', leftSource: 'close', leftPeriod: 9, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 20, enabled: true },
       { id: 2, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '70', rightPeriod: 14, enabled: true },
     ];
     let nextFilterId = 3;
     let filteredStocks = [];
     let sortConfig = { key: 'delivPer', dir: 'desc' };
-    let colPeriods = { rsi: 14, sma1: 20, sma2: 50 };
+    let colPeriods = { rsi: 14, sma1: 20, sma2: 50, emaPeriod: 9, emaSource: 'close' };
 
+    // Fundamentals Sort & Action Filter State
+    let fundSortConfig = { key: 'marketCap', dir: 'desc' };
+    const FUND_ACTION_OPTIONS = [
+      'Safe to Long',
+      'Safe to Short',
+      'PE Expansion / Go with Price Action',
+      'PE Contraction / Go with Price Action',
+      'No Valuation Data',
+    ];
+    let selectedFundActions = new Set(FUND_ACTION_OPTIONS);
+
+    // Quant Screener State
+    let quantResults = [];
+    let quantSortConfig = { key: 'drift', dir: 'desc' };
+
+    // Trade Tab State
     const TRADE_ACTION_OPTIONS = [
       'Safe to Long',
       'Safe to Short',
@@ -594,6 +884,26 @@
     let nextTradeFilterId = 1;
     let tradeResults = [];
     let tradeSortConfig = { key: 'symbol', dir: 'asc' };
+
+    // Backtest Tab State (strictly isolated point-in-time)
+    let btIndicatorCache = new Map();
+    let btSnapshotStocks = [];
+    let btSnapshotMap = new Map();
+    let btFilters = [
+      { id: 1, left: 'ema', leftSource: 'close', leftPeriod: 9, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 20, enabled: true },
+    ];
+    let nextBtFilterId = 2;
+    let selectedBtActions = new Set(TRADE_ACTION_OPTIONS);
+    let btResults = [];
+    let btSortConfig = { key: 'symbol', dir: 'asc' };
+
+    function formatValueINR(val) {
+      const n = Number(val) || 0;
+      if (!n) return '-';
+      if (Math.abs(n) >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+      if (Math.abs(n) >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+      return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    }
 
     function updateTradeBhavcopyHeader() {
       const lbl = document.getElementById('trade-bhavcopy-date-label');
@@ -616,13 +926,11 @@
         `;
       }).join('');
     }
-
     function toggleTradeActionSelection(action) {
       if (selectedTradeActions.has(action)) selectedTradeActions.delete(action);
       else selectedTradeActions.add(action);
       runTradeFilter();
     }
-
     function setAllTradeActions(selectAll) {
       selectedTradeActions = selectAll ? new Set(TRADE_ACTION_OPTIONS) : new Set();
       renderTradeActionOptions();
@@ -654,61 +962,47 @@
       }
       updateTradeBhavcopyHeader();
       renderBhavcopyCalendar();
+      populateBacktestDateSelect();
+      populateBacktestSavedSelect();
     }
-
     function shiftCalendarMonth(delta) {
       const dt = new Date(calYear, calMonth + delta, 1);
       calYear = dt.getFullYear();
       calMonth = dt.getMonth();
       renderBhavcopyCalendar();
     }
-
     function jumpCalendarToLatest() {
       if (!latestUploadedDate) { showToast('No Bhavcopy dates loaded'); return; }
       const [y, m] = latestUploadedDate.split('-').map(Number);
-      calYear = y;
-      calMonth = m - 1;
+      calYear = y; calMonth = m - 1;
       renderBhavcopyCalendar();
       inspectCalendarDate(latestUploadedDate);
     }
-
     function inspectCalendarDate(iso) {
       const count = uploadedDateCounts.get(iso) || 0;
       const el = document.getElementById('calendar-date-detail');
       if (!el) return;
-      if (count > 0) {
-        el.innerHTML = `<span class="font-bold text-emerald-700">${iso}</span> — Bhavcopy uploaded (${count.toLocaleString('en-IN')} EQ symbols).`;
-      } else {
-        el.innerHTML = `<span class="font-bold text-slate-700">${iso}</span> — No Bhavcopy data uploaded for this date.`;
-      }
+      el.innerHTML = count > 0
+        ? `<span class="font-bold text-emerald-700">${iso}</span> — Bhavcopy uploaded (${count.toLocaleString('en-IN')} EQ symbols).`
+        : `<span class="font-bold text-slate-700">${iso}</span> — No Bhavcopy data uploaded for this date.`;
     }
-
     function renderBhavcopyCalendar() {
       const grid = document.getElementById('bhavcopy-calendar-grid');
       const label = document.getElementById('cal-month-label');
       if (!grid || !label) return;
-
-      const monthName = new Date(calYear, calMonth, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-      label.textContent = monthName;
-
+      label.textContent = new Date(calYear, calMonth, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
       const firstDow = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-
       const cells = [];
-      for (let i = 0; i < firstDow; i++) {
-        cells.push(`<div class="h-12 rounded-lg bg-transparent"></div>`);
-      }
-
+      for (let i = 0; i < firstDow; i++) cells.push(`<div class="h-12 rounded-lg bg-transparent"></div>`);
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = formatIsoDate(calYear, calMonth, day);
         const count = uploadedDateCounts.get(iso) || 0;
         const isUploaded = count > 0;
         const isLatest = iso === latestUploadedDate;
-
         const cls = isUploaded
           ? `bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600 font-semibold ${isLatest ? 'ring-2 ring-indigo-600 ring-offset-1' : ''}`
           : `bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200/70 ${isLatest ? 'ring-2 ring-indigo-600' : ''}`;
-
         cells.push(`
           <button type="button" onclick="inspectCalendarDate('${iso}')" title="${iso}: ${isUploaded ? count + ' EQ symbols' : 'Not uploaded'}"
             class="h-12 rounded-lg border flex flex-col items-center justify-center transition cursor-pointer ${cls}">
@@ -717,11 +1011,10 @@
           </button>
         `);
       }
-
       grid.innerHTML = cells.join('');
     }
 
-    // --- IndexedDB (v2 with bars + fundamentals) ---
+    // --- IndexedDB ---
     function openDB() {
       return new Promise((resolve, reject) => {
         if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
@@ -730,6 +1023,7 @@
           const db = e.target.result;
           if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'symbol' });
           if (!db.objectStoreNames.contains(FUND_STORE)) db.createObjectStore(FUND_STORE, { keyPath: 'symbol' });
+          if (!db.objectStoreNames.contains(VOL_STORE)) db.createObjectStore(VOL_STORE, { keyPath: 'symbol' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -759,13 +1053,92 @@
       return new Promise((resolve, reject) => {
         const tx = db.transaction(FUND_STORE, 'readwrite');
         const store = tx.objectStore(FUND_STORE);
-        for (const rec of Object.values(fundObj)) {
-          if (rec && rec.symbol) store.put(rec);
-        }
+        for (const rec of Object.values(fundObj)) { if (rec && rec.symbol) store.put(rec); }
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
     }
+    async function saveVolatilityToDB(volObj) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(VOL_STORE, 'readwrite');
+        const store = tx.objectStore(VOL_STORE);
+        for (const rec of Object.values(volObj)) { if (rec && rec.symbol) store.put(rec); }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function loadVolatilityFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(VOL_STORE, 'readonly');
+        const req = tx.objectStore(VOL_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function loadVolatility() {
+      try {
+        const rows = await loadVolatilityFromDB();
+        VOLATILITY = {};
+        rows.forEach(r => { if (r && r.symbol) VOLATILITY[r.symbol] = r; });
+      } catch (_) {}
+      try { lastVolUploadInfo = JSON.parse(localStorage.getItem(VOL_META_KEY) || 'null'); } catch (_) { lastVolUploadInfo = null; }
+      const records = Object.values(VOLATILITY);
+      const el = document.getElementById('admin-vol-meta');
+      if (el) {
+        if (records.length) {
+          const latestDate = records.reduce((acc, r) => (r.date && r.date > acc ? r.date : acc), '');
+          el.textContent = `${records.length.toLocaleString('en-IN')} symbols loaded${latestDate ? ` • Date: ${latestDate}` : ''} • Last upload: ${formatUploadTimestamp(lastVolUploadInfo?.uploadedAt || new Date())}.`;
+        } else {
+          el.textContent = 'No volatility file loaded yet.';
+        }
+      }
+    }
+    async function clearVolatility() {
+      VOLATILITY = {}; lastVolUploadInfo = null;
+      try { localStorage.removeItem(VOL_META_KEY); } catch (_) {}
+      try { const db = await openDB(); db.transaction(VOL_STORE, 'readwrite').objectStore(VOL_STORE).clear(); } catch (_) {}
+      await loadVolatility();
+      runQuantScan();
+      runTradeFilter();
+      showToast('Cleared volatility data');
+    }
+    async function handleVolatilityFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const uploadedAt = new Date().toISOString();
+      let imported = 0;
+      const newlyImported = {};
+      for (const file of files) {
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) continue;
+        const headers = splitCSVLine(lines[0]).map(h => h.replace(/"/g, '').trim().toUpperCase());
+        const cDate = headers.indexOf('DATE') >= 0 ? headers.indexOf('DATE') : 0;
+        const cSym = headers.indexOf('SYMBOL') >= 0 ? headers.indexOf('SYMBOL') : 1;
+        const cVol = 6; // Column G (0-based index 6)
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCSVLine(lines[i]);
+          const sym = (cols[cSym] || '').replace(/"/g, '').trim().toUpperCase();
+          if (!sym) continue;
+          const volVal = parseNum(cols[cVol]);
+          const dateVal = (cols[cDate] || '').replace(/"/g, '').trim();
+          const rec = { symbol: sym, volatility: volVal, date: dateVal, sourceFile: file.name, uploadedAt };
+          VOLATILITY[sym] = rec;
+          newlyImported[sym] = rec;
+          imported++;
+        }
+      }
+      lastVolUploadInfo = { uploadedAt, filesCount: files.length, imported };
+      try { localStorage.setItem(VOL_META_KEY, JSON.stringify(lastVolUploadInfo)); } catch (_) {}
+      try { await saveVolatilityToDB(newlyImported); } catch (_) {}
+      await loadVolatility();
+      runQuantScan();
+      runTradeFilter();
+      showToast(`Imported ${imported.toLocaleString('en-IN')} volatility records (Col G)`);
+    }
+
     async function loadFundamentalsFromDB() {
       const db = await openDB();
       return new Promise((resolve, reject) => {
@@ -776,11 +1149,12 @@
       });
     }
     async function clearDatabase() {
-      memoryBarsMap.clear(); indicatorCache.clear();
+      memoryBarsMap.clear(); indicatorCache.clear(); btIndicatorCache.clear();
+      btSnapshotStocks = []; btSnapshotMap.clear(); btResults = [];
       try { const db = await openDB(); db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).clear(); } catch (_) {}
-      STOCKS = []; filteredStocks = [];
+      STOCKS = []; filteredStocks = []; quantResults = [];
       rebuildCalendarDateIndex(memoryBarsMap);
-      renderResultsTable(); renderFundamentalsView(); renderValuationSection(); runTradeFilter();
+      renderResultsTable(); renderQuantTable(); renderFundamentalsView(); renderValuationSection(); runTradeFilter(); renderBacktestTable();
       document.getElementById('history-meta').textContent = 'Database cleared.';
       document.getElementById('data-status-badge').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>No EOD Loaded';
       const detail = document.getElementById('calendar-date-detail');
@@ -912,6 +1286,7 @@
         }
         memoryBarsMap = symbolMap;
         indicatorCache.clear();
+        btIndicatorCache.clear();
         let persisted = true;
         try { await saveSymbolsMapToDB(symbolMap); } catch (_) { persisted = false; }
 
@@ -928,11 +1303,24 @@
       }
     }
 
-    // --- Dynamic SMA / RSI ---
+    // --- Technical Indicator Helpers ---
     function smaAt(closes, endIdx, period) {
       if (!closes.length) return 0;
       const slice = closes.slice(Math.max(0, endIdx - period + 1), endIdx + 1);
       return slice.reduce((a, b) => a + b, 0) / slice.length;
+    }
+    function computeSmaSeries(values, length) {
+      const len = Math.max(1, parseInt(length, 10) || 14);
+      const out = new Array(values.length).fill(null);
+      for (let i = len - 1; i < values.length; i++) {
+        let sum = 0; let valid = true;
+        for (let j = i - len + 1; j <= i; j++) {
+          if (values[j] == null || Number.isNaN(values[j])) { valid = false; break; }
+          sum += values[j];
+        }
+        if (valid) out[i] = sum / len;
+      }
+      return out;
     }
     function computeRmaSeries(values, length) {
       const len = Math.max(1, parseInt(length, 10) || 14);
@@ -961,6 +1349,97 @@
       }
       return out;
     }
+    function computeEmaSeries(values, length) {
+      const len = clampPeriod(length, 9);
+      const n = values.length;
+      const out = new Array(n).fill(null);
+      if (!n || n < len) return out;
+      let sum = 0;
+      for (let i = 0; i < len; i++) sum += values[i];
+      let prevEma = sum / len;
+      out[len - 1] = prevEma;
+      const alpha = 2 / (len + 1);
+      for (let i = len; i < n; i++) {
+        prevEma = alpha * values[i] + (1 - alpha) * prevEma;
+        out[i] = prevEma;
+      }
+      return out;
+    }
+    function computeWmaSeries(values, length) {
+      const len = Math.max(1, parseInt(length, 10) || 14);
+      const out = new Array(values.length).fill(null);
+      const denom = (len * (len + 1)) / 2;
+      for (let i = len - 1; i < values.length; i++) {
+        let sum = 0; let valid = true;
+        for (let j = 0; j < len; j++) {
+          const v = values[i - len + 1 + j];
+          if (v == null || Number.isNaN(v)) { valid = false; break; }
+          sum += v * (j + 1);
+        }
+        if (valid) out[i] = sum / denom;
+      }
+      return out;
+    }
+    function computeVwmaSeries(values, volumes, length) {
+      const len = Math.max(1, parseInt(length, 10) || 14);
+      const out = new Array(values.length).fill(null);
+      for (let i = len - 1; i < values.length; i++) {
+        let num = 0, den = 0, valid = true;
+        for (let j = i - len + 1; j <= i; j++) {
+          if (values[j] == null || volumes[j] == null) { valid = false; break; }
+          num += values[j] * volumes[j];
+          den += volumes[j];
+        }
+        if (valid && den > 0) out[i] = num / den;
+      }
+      return out;
+    }
+    function computeStdevSeries(values, length) {
+      const len = Math.max(1, parseInt(length, 10) || 14);
+      const out = new Array(values.length).fill(null);
+      for (let i = len - 1; i < values.length; i++) {
+        let sum = 0; let valid = true;
+        for (let j = i - len + 1; j <= i; j++) {
+          if (values[j] == null || Number.isNaN(values[j])) { valid = false; break; }
+          sum += values[j];
+        }
+        if (!valid) continue;
+        const mean = sum / len;
+        let sq = 0;
+        for (let j = i - len + 1; j <= i; j++) sq += Math.pow(values[j] - mean, 2);
+        out[i] = Math.sqrt(sq / len);
+      }
+      return out;
+    }
+    function applyOffset(series, offset = 0) {
+      const off = parseInt(offset, 10) || 0;
+      if (off === 0) return series;
+      const out = new Array(series.length).fill(null);
+      for (let i = 0; i < series.length; i++) {
+        const srcIdx = i - off;
+        if (srcIdx >= 0 && srcIdx < series.length) out[i] = series[srcIdx];
+      }
+      return out;
+    }
+    function computeEmaWithSmoothing(bars, source = 'close', len = 9, maType = 'None', maLen = 14, bbMult = 2.0, offset = 0) {
+      const srcVals = bars.map(b => Number(b[source] ?? b.close));
+      const rawEma = computeEmaSeries(srcVals, len);
+      const ema = applyOffset(rawEma, offset);
+      let smoothingMA = null, bbUpper = null, bbLower = null;
+      if (maType && maType !== 'None') {
+        if (maType === 'SMA' || maType === 'SMA + Bollinger Bands') smoothingMA = computeSmaSeries(rawEma, maLen);
+        else if (maType === 'EMA') smoothingMA = computeEmaSeries(rawEma, maLen);
+        else if (maType === 'SMMA (RMA)') smoothingMA = computeRmaSeries(rawEma, maLen);
+        else if (maType === 'WMA') smoothingMA = computeWmaSeries(rawEma, maLen);
+        else if (maType === 'VWMA') smoothingMA = computeVwmaSeries(rawEma, bars.map(b => b.volume || 0), maLen);
+        if (maType === 'SMA + Bollinger Bands' && smoothingMA) {
+          const stdev = computeStdevSeries(rawEma, maLen);
+          bbUpper = smoothingMA.map((m, i) => (m != null && stdev[i] != null) ? m + stdev[i] * bbMult : null);
+          bbLower = smoothingMA.map((m, i) => (m != null && stdev[i] != null) ? m - stdev[i] * bbMult : null);
+        }
+      }
+      return { ema, smoothingMA, bbUpper, bbLower };
+    }
     function computeRsiSeries(closes, length) {
       const len = clampPeriod(length, 14);
       const n = closes.length;
@@ -988,14 +1467,37 @@
       vals.forEach((v, i) => out.push(i === 0 ? v : v * k + out[i - 1] * (1 - k)));
       return out;
     }
-    function getDynamicMetric(stock, key, period) {
+
+    function getDynamicMetric(stock, key, period, source = 'close', cache = indicatorCache) {
       const p = clampPeriod(period, defaultPeriodFor(key));
+      if (key === 'ema' || key === 'ema20') {
+        const src = EMA_SOURCES.some(s => s.key === source) ? source : 'close';
+        const cacheKey = `${stock.symbol}|ema|${src}|${p}`;
+        let entry = cache.get(cacheKey);
+        if (!entry) {
+          const vals = stock.bars.map(b => Number(b[src] ?? b.close));
+          const series = computeEmaSeries(vals, p);
+          const lastIdx = series.length - 1;
+          const prevIdx = Math.max(0, lastIdx - 1);
+          const curRaw = series[lastIdx];
+          const prevRaw = series[prevIdx];
+          entry = {
+            cur: curRaw == null ? 0 : +curRaw.toFixed(2),
+            prev: prevRaw == null ? 0 : +prevRaw.toFixed(2),
+            curExact: curRaw,
+            prevExact: prevRaw,
+            series,
+          };
+          cache.set(cacheKey, entry);
+        }
+        return entry;
+      }
       if (key === 'rsi') {
         const seriesKey = `${stock.symbol}|rsiSeries|${p}`;
-        let series = indicatorCache.get(seriesKey);
+        let series = cache.get(seriesKey);
         if (!series) {
           series = computeRsiSeries(stock.bars.map(b => b.close), p);
-          indicatorCache.set(seriesKey, series);
+          cache.set(seriesKey, series);
         }
         const lastIdx = series.length - 1;
         const prevIdx = Math.max(0, lastIdx - 1);
@@ -1003,14 +1505,36 @@
         return { cur: curRaw == null ? 50 : +curRaw.toFixed(2), prev: prevRaw == null ? 50 : +prevRaw.toFixed(2), curExact: curRaw, prevExact: prevRaw, series };
       }
       const cacheKey = `${stock.symbol}|${key}|${p}`;
-      let entry = indicatorCache.get(cacheKey);
+      let entry = cache.get(cacheKey);
       if (!entry) {
         const closes = stock.bars.map(b => b.close);
         const lastIdx = closes.length - 1;
         entry = { cur: +smaAt(closes, lastIdx, p).toFixed(2), prev: +smaAt(closes, Math.max(0, lastIdx - 1), p).toFixed(2) };
-        indicatorCache.set(cacheKey, entry);
+        cache.set(cacheKey, entry);
       }
       return entry;
+    }
+
+    function buildStockObjectFromBars(symbol, bars) {
+      if (!bars || !bars.length) return null;
+      const closes = bars.map(b => b.close);
+      const last = bars[bars.length - 1];
+      const prevBar = bars[bars.length - 2] || last;
+      const ema20Arr = emaSeries(closes, 20);
+      const ema12Arr = emaSeries(closes, 12);
+      const ema26Arr = emaSeries(closes, 26);
+      const segs = ['Cash'];
+      Object.entries(INDEX_SYMBOLS).forEach(([seg, list]) => { if (list.includes(symbol)) segs.push(seg); });
+      const base = last.prevClose || prevBar.close || last.close;
+      const pctChange = base ? +(((last.close - base) / base) * 100).toFixed(2) : 0;
+      return {
+        symbol, bars, days: bars.length, segments: segs,
+        close: last.close, open: last.open, high: last.high, low: last.low,
+        lastDate: last.date, pctChange, volume: last.volume, delivPer: last.delivPer,
+        ema20: +ema20Arr[ema20Arr.length - 1].toFixed(2),
+        macd: +(ema12Arr[ema12Arr.length - 1] - ema26Arr[ema26Arr.length - 1]).toFixed(2),
+        history: bars.slice(-30), prev: { close: prevBar.close },
+      };
     }
 
     function rebuildStocksFromMap(symbolMap, persisted = true) {
@@ -1020,25 +1544,10 @@
       for (const [symbol, bars] of symbolMap.entries()) {
         if (!bars.length) continue;
         bars.forEach(b => dates.add(b.date));
-        const closes = bars.map(b => b.close);
-        const last = bars[bars.length - 1];
-        const prevBar = bars[bars.length - 2] || last;
-        if (last.date > latestDate) latestDate = last.date;
-        const ema20Arr = emaSeries(closes, 20);
-        const ema12Arr = emaSeries(closes, 12);
-        const ema26Arr = emaSeries(closes, 26);
-        const segs = ['Cash'];
-        Object.entries(INDEX_SYMBOLS).forEach(([seg, list]) => { if (list.includes(symbol)) segs.push(seg); });
-        const base = last.prevClose || prevBar.close || last.close;
-        const pctChange = base ? +(((last.close - base) / base) * 100).toFixed(2) : 0;
-        built.push({
-          symbol, bars, days: bars.length, segments: segs,
-          close: last.close, open: last.open, high: last.high, low: last.low,
-          lastDate: last.date, pctChange, volume: last.volume, delivPer: last.delivPer,
-          ema20: +ema20Arr[ema20Arr.length - 1].toFixed(2),
-          macd: +(ema12Arr[ema12Arr.length - 1] - ema26Arr[ema26Arr.length - 1]).toFixed(2),
-          history: bars.slice(-30), prev: { close: prevBar.close },
-        });
+        const st = buildStockObjectFromBars(symbol, bars);
+        if (!st) continue;
+        if (st.lastDate > latestDate) latestDate = st.lastDate;
+        built.push(st);
       }
       STOCKS = built;
       latestUploadedDate = latestDate || latestUploadedDate;
@@ -1047,8 +1556,157 @@
       badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${dates.size} Days • ${latestDate}`;
       document.getElementById('history-meta').textContent = `${STOCKS.length.toLocaleString('en-IN')} EQ stocks • ${dates.size} dates • Latest: ${latestDate}${persisted ? ' (IndexedDB)' : ' (in-memory)'}`;
       updateTradeBhavcopyHeader();
+      runQuantScan();
       runScan();
       runTradeFilter();
+    }
+
+    // --- Quant Screener ---
+    function computeQuantMetrics(stock, sdMult = 1.5) {
+      const bars = stock?.bars || [];
+      if (bars.length < 21) return null;
+      const closes = bars.map(b => b.close);
+      const n = closes.length;
+      const rets = [];
+      for (let i = 0; i < 20; i++) {
+        const cCur = closes[n - 1 - i];
+        const cPrev = closes[n - 2 - i];
+        rets.push(cPrev ? (cCur - cPrev) / cPrev : 0);
+      }
+      const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+      const drift = avg(rets.slice(0, 10)) * 252;
+      const r19 = avg(rets.slice(1, 20)) * 252;
+      const r20 = avg(rets.slice(0, 20)) * 252;
+
+      const last20 = closes.slice(n - 20);
+      const sma20 = avg(last20);
+      const variance = last20.reduce((sum, v) => sum + Math.pow(v - sma20, 2), 0) / last20.length;
+      const stdev20 = Math.sqrt(variance);
+      const z = stdev20 > 0 ? (closes[n - 1] - sma20) / stdev20 : 0;
+
+      const allRets = [];
+      for (let i = 1; i < n; i++) {
+        if (closes[i - 1]) allRets.push((closes[i] - closes[i - 1]) / closes[i - 1]);
+      }
+      const ave = avg(allRets);
+      const sdVariance = allRets.length > 1
+        ? allRets.reduce((sum, r) => sum + Math.pow(r - ave, 2), 0) / (allRets.length - 1)
+        : 0;
+      const sd = Math.sqrt(sdVariance);
+      const sigMoveDown = ave - sdMult * sd;
+      const sigMoveUp = ave + sdMult * sd;
+
+      return {
+        symbol: stock.symbol,
+        close: stock.close,
+        pctChange: stock.pctChange,
+        drift: +drift.toFixed(4),
+        r19: +r19.toFixed(4),
+        r20: +r20.toFixed(4),
+        z: +z.toFixed(2),
+        volatility: VOLATILITY[stock.symbol]?.volatility ?? null,
+        sigMoveUp: +sigMoveUp.toFixed(6),
+        sigMoveDown: +sigMoveDown.toFixed(6),
+      };
+    }
+
+    function toggleQuantRangeInputs() {
+      const dOp = document.getElementById('quant-drift-op')?.value;
+      const zOp = document.getElementById('quant-z-op')?.value;
+      document.getElementById('quant-drift-val2')?.classList.toggle('hidden', dOp !== 'between');
+      document.getElementById('quant-z-val2')?.classList.toggle('hidden', zOp !== 'between');
+    }
+    function evalNumericRange(val, op, v1Str, v2Str) {
+      if (op === 'any') return true;
+      const v1 = parseFloat(v1Str);
+      if (Number.isNaN(v1)) return true;
+      if (op === 'gt') return val > v1;
+      if (op === 'gte') return val >= v1;
+      if (op === 'lt') return val < v1;
+      if (op === 'lte') return val <= v1;
+      if (op === 'between') {
+        const v2 = parseFloat(v2Str);
+        if (Number.isNaN(v2)) return val >= v1;
+        return val >= Math.min(v1, v2) && val <= Math.max(v1, v2);
+      }
+      return true;
+    }
+    function resetQuantFilters() {
+      document.getElementById('quant-drift-op').value = 'any';
+      document.getElementById('quant-drift-val1').value = '';
+      document.getElementById('quant-drift-val2').value = '';
+      document.getElementById('quant-z-op').value = 'any';
+      document.getElementById('quant-z-val1').value = '';
+      document.getElementById('quant-z-val2').value = '';
+      document.getElementById('quant-sd-mult').value = '1.5';
+      toggleQuantRangeInputs();
+      runQuantScan();
+    }
+    function runQuantScan() {
+      const seg = document.getElementById('quant-segment-select')?.value || 'Cash';
+      const dOp = document.getElementById('quant-drift-op')?.value || 'any';
+      const dV1 = document.getElementById('quant-drift-val1')?.value || '';
+      const dV2 = document.getElementById('quant-drift-val2')?.value || '';
+      const zOp = document.getElementById('quant-z-op')?.value || 'any';
+      const zV1 = document.getElementById('quant-z-val1')?.value || '';
+      const zV2 = document.getElementById('quant-z-val2')?.value || '';
+      const sdMultRaw = parseFloat(document.getElementById('quant-sd-mult')?.value);
+      const sdMult = Number.isNaN(sdMultRaw) ? 1.5 : sdMultRaw;
+
+      const out = [];
+      for (const s of STOCKS) {
+        if (!s.segments.includes(seg)) continue;
+        const m = computeQuantMetrics(s, sdMult);
+        if (!m) continue;
+        if (!evalNumericRange(m.drift, dOp, dV1, dV2)) continue;
+        if (!evalNumericRange(m.z, zOp, zV1, zV2)) continue;
+        out.push(m);
+      }
+      quantResults = out;
+      renderQuantTable();
+    }
+    function sortQuantBy(key) {
+      quantSortConfig = { key, dir: quantSortConfig.key === key && quantSortConfig.dir === 'desc' ? 'asc' : 'desc' };
+      renderQuantTable();
+    }
+    function renderQuantTable() {
+      const q = (document.getElementById('quant-search')?.value || '').trim().toLowerCase();
+      const rows = quantResults
+        .filter(r => r.symbol.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const va = a[quantSortConfig.key] ?? -Infinity, vb = b[quantSortConfig.key] ?? -Infinity;
+          if (typeof va === 'string') return quantSortConfig.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+          return quantSortConfig.dir === 'asc' ? va - vb : vb - va;
+        });
+      const badge = document.getElementById('quant-count-badge');
+      if (badge) badge.textContent = `${rows.length} matches`;
+      const tbody = document.getElementById('quant-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.length ? rows.slice(0, 500).map(r => `
+        <tr onclick="openChartModal('${r.symbol}')" class="hover:bg-indigo-50/50 cursor-pointer">
+          <td class="px-4 py-3 font-semibold text-indigo-700">${r.symbol}</td>
+          <td class="px-4 py-3 text-right font-semibold">₹${r.close.toLocaleString('en-IN')}</td>
+          <td class="px-4 py-3 text-right ${r.pctChange >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold">${r.pctChange >= 0 ? '+' : ''}${r.pctChange}%</td>
+          <td class="px-4 py-3 text-right font-semibold ${r.drift >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${r.drift.toFixed(2)}</td>
+          <td class="px-4 py-3 text-right font-semibold">${r.z.toFixed(2)}</td>
+          <td class="px-4 py-3 text-right">${r.r20.toFixed(2)}</td>
+          <td class="px-4 py-3 text-right font-semibold text-indigo-700 tabular-nums">${r.volatility != null ? (r.volatility * 100).toFixed(2) + '%' : '-'}</td>
+          <td class="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums">${(r.sigMoveUp * 100).toFixed(2)}%</td>
+          <td class="px-4 py-3 text-right font-semibold text-rose-700 tabular-nums">${(r.sigMoveDown * 100).toFixed(2)}%</td>
+        </tr>
+      `).join('') : '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No matching stocks found.</td></tr>';
+    }
+    function exportQuantCSV() {
+      const header = 'Symbol,Close,PctChange,Drift_r10,Z_Value,r_20,Volatility_ColG_Pct,Significant_Move_Up_Pct,Significant_Move_Down_Pct\n';
+      const body = quantResults.map(r => [
+        r.symbol, r.close, r.pctChange, r.drift.toFixed(4), r.z.toFixed(2), r.r20.toFixed(4),
+        r.volatility != null ? (r.volatility * 100).toFixed(2) + '%' : '',
+        (r.sigMoveUp * 100).toFixed(2) + '%', (r.sigMoveDown * 100).toFixed(2) + '%'
+      ].join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([header + body], { type: 'text/csv' }));
+      a.download = 'scannse_quant_screener.csv';
+      a.click();
     }
 
     // --- Fundamentals & Symbol Mapping ---
@@ -1060,19 +1718,13 @@
       } catch (_) {
         try { FUNDAMENTALS = JSON.parse(localStorage.getItem(FUND_STORE_KEY) || '{}'); } catch { FUNDAMENTALS = {}; }
       }
-      try {
-        lastFundUploadInfo = JSON.parse(localStorage.getItem(FUND_META_KEY) || 'null');
-      } catch (_) { lastFundUploadInfo = null; }
-
+      try { lastFundUploadInfo = JSON.parse(localStorage.getItem(FUND_META_KEY) || 'null'); } catch (_) { lastFundUploadInfo = null; }
       const records = Object.values(FUNDAMENTALS);
       const count = records.length;
       let latestUploadIso = lastFundUploadInfo?.uploadedAt || '';
       for (const rec of records) {
-        if (rec?.uploadedAt && (!latestUploadIso || rec.uploadedAt > latestUploadIso)) {
-          latestUploadIso = rec.uploadedAt;
-        }
+        if (rec?.uploadedAt && (!latestUploadIso || rec.uploadedAt > latestUploadIso)) latestUploadIso = rec.uploadedAt;
       }
-
       const msg = count
         ? `${count.toLocaleString('en-IN')} companies loaded • Last upload: ${formatUploadTimestamp(latestUploadIso)}${lastFundUploadInfo?.lastFilesCount ? ` (${lastFundUploadInfo.lastFilesCount} file(s))` : ''}.`
         : 'No fundamental files loaded yet.';
@@ -1081,30 +1733,21 @@
       if (fMeta) fMeta.textContent = msg;
       if (aMeta) aMeta.textContent = msg;
     }
-
     async function clearFundamentals() {
-      FUNDAMENTALS = {};
-      lastFundUploadInfo = null;
+      FUNDAMENTALS = {}; lastFundUploadInfo = null;
       try { localStorage.removeItem(FUND_STORE_KEY); localStorage.removeItem(FUND_META_KEY); } catch (_) {}
-      try {
-        const db = await openDB();
-        db.transaction(FUND_STORE, 'readwrite').objectStore(FUND_STORE).clear();
-      } catch (_) {}
+      try { const db = await openDB(); db.transaction(FUND_STORE, 'readwrite').objectStore(FUND_STORE).clear(); } catch (_) {}
       await loadFundamentals();
-      renderFundamentalsView();
-      renderValuationSection();
-      runTradeFilter();
+      await loadVolatility(); renderFundamentalsView(); renderValuationSection(); runTradeFilter();
       showToast('Cleared fundamentals');
     }
 
     const MAPPING_STORE_KEY = 'scannse_symbol_mappings_v1';
     let CUSTOM_SYMBOL_MAP = {};
-
     function updateMappingMetaLabel() {
       const el = document.getElementById('admin-map-meta');
       if (!el) return;
-      const count = Object.keys(CUSTOM_SYMBOL_MAP).length;
-      el.textContent = `${count.toLocaleString('en-IN')} company-to-symbol mappings configured.`;
+      el.textContent = `${Object.keys(CUSTOM_SYMBOL_MAP).length.toLocaleString('en-IN')} company-to-symbol mappings configured.`;
     }
     function normalizeCompanyKey(name) {
       return String(name || '').toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
@@ -1131,16 +1774,13 @@
       CUSTOM_SYMBOL_MAP[company] = symbol;
       try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
       updateMappingMetaLabel();
-      const updated = {};
-      let rekeyed = 0;
+      const updated = {}; let rekeyed = 0;
       for (const [oldKey, rec] of Object.entries(FUNDAMENTALS)) {
         if (normalizeCompanyKey(rec.name) === company) {
           delete FUNDAMENTALS[oldKey]; rec.symbol = symbol; FUNDAMENTALS[symbol] = rec; updated[symbol] = rec; rekeyed++;
         }
       }
-      if (rekeyed) {
-        try { await saveFundamentalsToDB(updated); } catch (_) {}
-      }
+      if (rekeyed) { try { await saveFundamentalsToDB(updated); } catch (_) {} }
       document.getElementById('map-company-input').value = '';
       document.getElementById('map-symbol-input').value = '';
       renderMappingTable(); renderFundamentalsView(); renderValuationSection(); runTradeFilter();
@@ -1149,14 +1789,12 @@
     function deleteSymbolMapping(company) {
       delete CUSTOM_SYMBOL_MAP[company];
       try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
-      updateMappingMetaLabel();
-      renderMappingTable();
+      updateMappingMetaLabel(); renderMappingTable();
     }
     function resetSymbolMappings() {
       CUSTOM_SYMBOL_MAP = { ...NAME_TO_SYMBOL, 'HINDUSTAN UNILEVER LTD': 'HINDUNILVR' };
       try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
-      updateMappingMetaLabel();
-      renderMappingTable(); showToast('Reset symbol mappings to defaults');
+      updateMappingMetaLabel(); renderMappingTable(); showToast('Reset symbol mappings to defaults');
     }
     function renderMappingTable() {
       const q = (document.getElementById('map-search-input')?.value || '').trim().toLowerCase();
@@ -1194,8 +1832,7 @@
         if (company && symbol) CUSTOM_SYMBOL_MAP[company] = symbol;
       }
       try { localStorage.setItem(MAPPING_STORE_KEY, JSON.stringify(CUSTOM_SYMBOL_MAP)); } catch (_) {}
-      updateMappingMetaLabel();
-      renderMappingTable(); showToast('Imported symbol mappings');
+      updateMappingMetaLabel(); renderMappingTable(); showToast('Imported symbol mappings');
     }
 
     function formatPeriodLabel(v) {
@@ -1282,13 +1919,11 @@
     async function handleFundamentalFiles(fileList) {
       const files = Array.from(fileList || []);
       if (!files.length) return;
-
       const wrap = document.getElementById('fund-progress-wrap');
       const bar = document.getElementById('fund-progress-bar');
       const label = document.getElementById('fund-progress-label');
       const pctEl = document.getElementById('fund-progress-pct');
       const logEl = document.getElementById('fund-upload-log');
-
       if (wrap) wrap.classList.remove('hidden');
       if (bar) bar.style.width = '2%';
       if (pctEl) pctEl.textContent = '0%';
@@ -1297,16 +1932,13 @@
       const addLog = (msg, cls = 'text-slate-600') => {
         if (!logEl) return;
         const div = document.createElement('div');
-        div.className = cls;
-        div.textContent = msg;
-        logEl.appendChild(div);
-        logEl.scrollTop = logEl.scrollHeight;
+        div.className = cls; div.textContent = msg;
+        logEl.appendChild(div); logEl.scrollTop = logEl.scrollHeight;
       };
 
       const batchUploadedAt = new Date().toISOString();
       const batchUploadDisplay = formatUploadTimestamp(batchUploadedAt);
-      let imported = 0;
-      let skipped = 0;
+      let imported = 0, skipped = 0;
       const newlyImported = {};
 
       for (let i = 0; i < files.length; i++) {
@@ -1318,7 +1950,6 @@
 
         try {
           if (typeof XLSX === 'undefined') throw new Error('SheetJS (XLSX) library not loaded');
-
           if (file.name.toLowerCase().endsWith('.csv')) {
             const lines = (await file.text()).split(/\r?\n/).filter(l => l.trim());
             if (lines.length < 2) { skipped++; addLog(`Skipped ${file.name}: empty CSV`, 'text-amber-700'); continue; }
@@ -1340,61 +1971,37 @@
                 debtToEq: parseNum(cols[headers.indexOf('DEBT_TO_EQ')]),
                 salesGrowth: parseNum(cols[headers.indexOf('SALES_GROWTH')]),
                 profitGrowth: parseNum(cols[headers.indexOf('PROFIT_GROWTH')]),
-                sourceFile: file.name,
-                uploadedAt: batchUploadedAt,
-                statements: {},
+                sourceFile: file.name, uploadedAt: batchUploadedAt, statements: {},
               };
-              FUNDAMENTALS[sym] = rec;
-              newlyImported[sym] = rec;
-              imported++; csvCount++;
+              FUNDAMENTALS[sym] = rec; newlyImported[sym] = rec; imported++; csvCount++;
             }
             addLog(`OK: ${file.name} (${csvCount} rows) • Uploaded ${batchUploadDisplay}`, 'text-emerald-700');
           } else {
             const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
             const rec = parseScreenerWorkbook(wb, file.name);
-            if (!rec) {
-              skipped++;
-              addLog(`Skipped ${file.name}: no "Data Sheet" tab found`, 'text-amber-700');
-              continue;
-            }
+            if (!rec) { skipped++; addLog(`Skipped ${file.name}: no "Data Sheet" tab found`, 'text-amber-700'); continue; }
             rec.uploadedAt = batchUploadedAt;
-            FUNDAMENTALS[rec.symbol] = rec;
-            newlyImported[rec.symbol] = rec;
-            imported++;
+            FUNDAMENTALS[rec.symbol] = rec; newlyImported[rec.symbol] = rec; imported++;
             addLog(`OK: ${file.name} → ${rec.symbol} • Uploaded ${batchUploadDisplay}`, 'text-emerald-700');
           }
         } catch (err) {
-          skipped++;
-          addLog(`Error in ${file.name}: ${err.message || err}`, 'text-rose-700');
+          skipped++; addLog(`Error in ${file.name}: ${err.message || err}`, 'text-rose-700');
         }
-
         if (i % 2 === 0) await new Promise(r => setTimeout(r, 0));
       }
 
       lastFundUploadInfo = { uploadedAt: batchUploadedAt, lastFilesCount: files.length, imported };
       try { localStorage.setItem(FUND_META_KEY, JSON.stringify(lastFundUploadInfo)); } catch (_) {}
-
       let savedToDB = true;
-      try {
-        await saveFundamentalsToDB(newlyImported);
-      } catch (err) {
-        savedToDB = false;
-        addLog(`IndexedDB save warning: ${err.message || err}`, 'text-amber-700');
-      }
-
-      if (label) {
-        label.textContent = `Done: ${imported} imported, ${skipped} skipped • Upload Date: ${batchUploadDisplay}${savedToDB ? ' (saved to IndexedDB)' : ' (in-memory only)'}.`;
-      }
-      await loadFundamentals();
-      renderFundamentalsView();
-      renderValuationSection();
-      runTradeFilter();
+      try { await saveFundamentalsToDB(newlyImported); } catch (err) { savedToDB = false; addLog(`IndexedDB save warning: ${err.message || err}`, 'text-amber-700'); }
+      if (label) label.textContent = `Done: ${imported} imported, ${skipped} skipped • Upload Date: ${batchUploadDisplay}${savedToDB ? ' (saved to IndexedDB)' : ' (in-memory only)'}.`;
+      await loadFundamentals(); renderFundamentalsView(); renderValuationSection(); runTradeFilter();
       showToast(`Imported ${imported} company record(s)${skipped ? `, ${skipped} skipped` : ''}`);
     }
 
-    // --- Valuation Engine ---
+    // --- Valuation Engine (supports optional bhavOverride for Backtest As-of-Date) ---
     function getLatestBhavcopyStock(symbol) { return STOCKS.find(s => s.symbol === symbol) || null; }
-    function computeMySheetValuation(fund, fallbackPitPE = 12.3, autoImplyPE = true) {
+    function computeMySheetValuation(fund, fallbackPitPE = 12.3, autoImplyPE = true, bhavOverride = null) {
       const st = fund?.statements || {};
       const pnlSales = st.pnl?.rows?.find(r => r.label.toLowerCase() === 'sales')?.values || [];
       const pnlPat = st.pnl?.rows?.find(r => r.label.toLowerCase() === 'net profit')?.values || [];
@@ -1419,7 +2026,7 @@
       const histPE = st.pnl?.peRow?.historical || [];
       const hasHistPE = histPE.length > 0;
       const ttcPE = hasHistPE ? histPE.reduce((a, b) => a + b, 0) / histPE.length : (fund?.pe || 23.72);
-      const bhav = getLatestBhavcopyStock(fund?.symbol);
+      const bhav = bhavOverride !== null ? bhavOverride : getLatestBhavcopyStock(fund?.symbol);
       const bhavClose = bhav?.close || 0;
       const hasBhavClose = bhavClose > 0 && ttmEps > 0;
       const impliedPitPE = hasBhavClose ? (bhavClose / ttmEps) : fallbackPitPE;
@@ -1430,17 +2037,17 @@
         : (profitPerf === 'Exceeding Expectation' ? 'Safe to Long' : 'PE Contraction / Go with Price Action');
       return { avgSalesGrowth, avgProfitGrowth, expSalesY1, expSalesY2, expPatY1, expPatY2, ttmSales, ttmPat, ttmEps, ttcPE, hasHistPE, histPECount: histPE.length, bhavClose, bhavDate: bhav?.lastDate || '', hasBhavClose, impliedPitPE, pitPE, isImplied: autoImplyPE && hasBhavClose, pitPrice, ttcPrice, salesPerf, profitPerf, action };
     }
-    function getValuationActionForSymbol(symbol) {
+    function getValuationActionForSymbol(symbol, bhavOverride = null) {
       const f = FUNDAMENTALS[symbol];
       if (!f || !f.statements?.pnl?.rows?.length) return { action: 'No Valuation Data', pitPE: f?.pe || 0, ttcPE: f?.pe || 0, pitPrice: 0, ttcPrice: 0, hasData: false };
       const fallbackPE = parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3;
       const autoImplyPE = document.getElementById('val-auto-pe')?.checked ?? true;
-      const v = computeMySheetValuation(f, fallbackPE, autoImplyPE);
+      const v = computeMySheetValuation(f, fallbackPE, autoImplyPE, bhavOverride);
       return { action: v.action, pitPE: v.pitPE, ttcPE: v.ttcPE, pitPrice: v.pitPrice, ttcPrice: v.ttcPrice, hasData: true };
     }
-    function renderValuationHTML(fund, fallbackPitPE = 12.3, autoImplyPE = true) {
+    function renderValuationHTML(fund, fallbackPitPE = 12.3, autoImplyPE = true, bhavOverride = null) {
       if (!fund || !fund.statements?.pnl?.rows?.length) return `<p class="text-sm text-slate-500">Upload this company's Screener.in .xlsx file in Admin Console to compute the valuation model.</p>`;
-      const v = computeMySheetValuation(fund, fallbackPitPE, autoImplyPE);
+      const v = computeMySheetValuation(fund, fallbackPitPE, autoImplyPE, bhavOverride);
       return `
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div class="bg-slate-50 border rounded-xl p-3.5"><div class="text-xs text-slate-500">2Y Avg Growth Expectation</div><div class="text-sm font-bold text-slate-900 mt-1">Sales ${(v.avgSalesGrowth * 100).toFixed(1)}% • PAT ${(v.avgProfitGrowth * 100).toFixed(1)}%</div></div>
@@ -1452,7 +2059,7 @@
           <table class="w-full text-sm border-collapse border border-slate-200">
             <thead><tr class="bg-slate-50 text-xs uppercase text-slate-500"><th class="px-3 py-2 text-left border">Parameter</th><th class="px-3 py-2 text-right border">Value</th></tr></thead>
             <tbody class="divide-y">
-              <tr><td class="px-3 py-2 border">Latest Bhavcopy Close ${v.bhavDate ? `(${v.bhavDate})` : ''}</td><td class="px-3 py-2 text-right border">${v.hasBhavClose ? '₹' + v.bhavClose.toFixed(2) : 'Not uploaded'}</td></tr>
+              <tr><td class="px-3 py-2 border">Bhavcopy Close ${v.bhavDate ? `(${v.bhavDate})` : ''}</td><td class="px-3 py-2 text-right border">${v.hasBhavClose ? '₹' + v.bhavClose.toFixed(2) : 'Not uploaded'}</td></tr>
               <tr><td class="px-3 py-2 border">Annualized TTM EPS (R9)</td><td class="px-3 py-2 text-right border">₹${v.ttmEps.toFixed(2)}</td></tr>
               <tr><td class="px-3 py-2 border">Point-in-Time P/E (P13)</td><td class="px-3 py-2 text-right border font-semibold">${v.pitPE.toFixed(2)}</td></tr>
               <tr><td class="px-3 py-2 border">TTC P/E (P14)</td><td class="px-3 py-2 text-right border font-semibold">${v.ttcPE.toFixed(2)}</td></tr>
@@ -1466,136 +2073,248 @@
     function renderValuationSection() {
       const sel = document.getElementById('val-symbol-select');
       const keys = Object.keys(FUNDAMENTALS);
+      const cardsEl = document.getElementById('valuation-cards');
+      const tableEl = document.getElementById('valuation-table');
+      if (!sel || !cardsEl || !tableEl) return;
       if (!keys.length) {
-        document.getElementById('valuation-cards').innerHTML = '<p class="text-sm text-slate-500 col-span-4">Upload a Screener.in .xlsx file in Admin Console first.</p>';
-        document.getElementById('valuation-table').innerHTML = ''; return;
+        cardsEl.innerHTML = '<p class="text-sm text-slate-500 col-span-4">Upload a Screener.in .xlsx file in Admin Console first.</p>';
+        tableEl.innerHTML = '';
+        return;
       }
       const prev = sel.value;
       sel.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join('');
       if (prev && FUNDAMENTALS[prev]) sel.value = prev;
       const sym = sel.value || keys[0];
-      const fallbackPE = parseFloat(document.getElementById('val-pit-pe').value) || 12.3;
-      const autoImplyPE = document.getElementById('val-auto-pe').checked;
+      const fallbackPE = parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3;
+      const autoImplyPE = document.getElementById('val-auto-pe')?.checked ?? true;
       const v = computeMySheetValuation(FUNDAMENTALS[sym], fallbackPE, autoImplyPE);
-      document.getElementById('valuation-cards').innerHTML = [
+      cardsEl.innerHTML = [
         ['Implied P/E (P13)', `${v.pitPE.toFixed(2)} ${v.isImplied ? '(from Bhavcopy)' : '(fallback)'}`],
         ['TTC P/E (P14)', `${v.ttcPE.toFixed(2)} ${v.hasHistPE ? `(${v.histPECount} yrs avg)` : '(fallback)'}`],
         ['Profit Performance (Q10)', v.profitPerf],
         ['Action (Cell P16)', v.action],
       ].map(([t, val]) => `<div class="bg-white border rounded-xl p-4"><div class="text-xs text-slate-500">${t}</div><div class="text-sm font-bold text-slate-900 mt-1">${val}</div></div>`).join('');
-      document.getElementById('valuation-table').innerHTML = renderValuationHTML(FUNDAMENTALS[sym], fallbackPE, autoImplyPE);
+      tableEl.innerHTML = renderValuationHTML(FUNDAMENTALS[sym], fallbackPE, autoImplyPE);
     }
-    function renderFundamentalsView() {
-      const q = (document.getElementById('fund-search')?.value || '').trim().toLowerCase();
-      const list = Object.values(FUNDAMENTALS).filter(f => f.symbol.toLowerCase().includes(q) || f.name.toLowerCase().includes(q));
-      document.getElementById('fund-count-badge').textContent = `${list.length} companies`;
-      document.getElementById('fund-tbody').innerHTML = list.map(f => {
-        const val = computeMySheetValuation(f, 12.3, true);
-        const displayCmp = val.hasBhavClose ? val.bhavClose : f.cmp;
-        const uploadedLabel = f.uploadedAt ? formatShortUploadDate(f.uploadedAt) : '-';
-        const uploadedTitle = f.uploadedAt ? formatUploadTimestamp(f.uploadedAt) : 'Not recorded';
+
+    // --- Fundamentals Table ---
+    function renderFundActionOptions() {
+      const box = document.getElementById('fund-action-checkboxes');
+      if (!box) return;
+      box.innerHTML = FUND_ACTION_OPTIONS.map((act, idx) => {
+        const checked = selectedFundActions.has(act) ? 'checked' : '';
         return `
-          <tr onclick="openChartModal('${f.symbol}')" class="hover:bg-indigo-50/40 cursor-pointer">
-            <td class="px-4 py-3"><div class="font-semibold text-indigo-700">${f.symbol}</div><div class="text-[11px] text-slate-400">${f.name}</div></td>
-            <td class="px-3 py-3 text-right">${f.marketCap ? f.marketCap.toLocaleString('en-IN') : '-'}</td>
-            <td class="px-3 py-3 text-right">${displayCmp ? '₹' + displayCmp.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>
-            <td class="px-3 py-3 text-right font-semibold">${val.pitPE ? val.pitPE.toFixed(2) : '-'}</td>
-            <td class="px-3 py-3 text-right">${val.ttcPE ? val.ttcPE.toFixed(2) : '-'}</td>
-            <td class="px-3 py-3 text-right ${f.roe >= 15 ? 'text-emerald-700 font-semibold' : ''}">${f.roe ? f.roe.toFixed(1) + '%' : '-'}</td>
-            <td class="px-3 py-3 text-right">${f.debtToEq ? f.debtToEq.toFixed(2) : '-'}</td>
-            <td class="px-3 py-3 text-right">${f.salesGrowth ? f.salesGrowth.toFixed(1) + '%' : '-'}</td>
-            <td class="px-3 py-3 text-right">${f.profitGrowth ? f.profitGrowth.toFixed(1) + '%' : '-'}</td>
-            <td class="px-3 py-3 text-xs font-semibold text-indigo-800">${val.action}</td>
-            <td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap" title="${uploadedTitle}">${uploadedLabel}</td>
-          </tr>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="fund-act-${idx}" ${checked} onchange="toggleFundActionSelection('${act.replace(/'/g, "\\'")}')" class="rounded border-slate-300 text-indigo-600 cursor-pointer" />
+            <span>${act}</span>
+          </label>
         `;
       }).join('');
+    }
+    function toggleFundActionSelection(action) {
+      if (selectedFundActions.has(action)) selectedFundActions.delete(action);
+      else selectedFundActions.add(action);
+      renderFundamentalsView();
+    }
+    function setAllFundActions(selectAll) {
+      selectedFundActions = selectAll ? new Set(FUND_ACTION_OPTIONS) : new Set();
+      renderFundActionOptions();
+      renderFundamentalsView();
+    }
+    function sortFundamentalsBy(key) {
+      fundSortConfig = {
+        key,
+        dir: fundSortConfig.key === key && fundSortConfig.dir === 'desc' ? 'asc' : 'desc',
+      };
+      renderFundamentalsView();
+    }
+    function updateFundSortIndicators() {
+      const keys = ['symbol','marketCap','cmp','pitPE','ttcPE','pitPrice','ttcPrice','roe','debtToEq','salesGrowth','profitGrowth','action','uploadedAt'];
+      keys.forEach(k => {
+        const el = document.getElementById(`fsort-${k}`);
+        if (!el) return;
+        if (fundSortConfig.key === k) {
+          el.textContent = fundSortConfig.dir === 'asc' ? '▲' : '▼';
+          el.className = 'text-indigo-600';
+        } else {
+          el.textContent = '↕';
+          el.className = 'text-slate-300';
+        }
+      });
+    }
+    function renderFundamentalsView() {
+      updateFundSortIndicators();
+      const q = (document.getElementById('fund-search')?.value || '').trim().toLowerCase();
+      const fallbackPE = parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3;
+      const autoImplyPE = document.getElementById('val-auto-pe')?.checked ?? true;
+
+      const rows = Object.values(FUNDAMENTALS)
+        .filter(f => f.symbol.toLowerCase().includes(q) || f.name.toLowerCase().includes(q))
+        .map(f => {
+          const val = computeMySheetValuation(f, fallbackPE, autoImplyPE);
+          return {
+            f,
+            symbol: f.symbol,
+            marketCap: f.marketCap || 0,
+            cmp: val.hasBhavClose ? val.bhavClose : (f.cmp || 0),
+            pitPE: val.pitPE || 0,
+            ttcPE: val.ttcPE || 0,
+            pitPrice: val.pitPrice || 0,
+            ttcPrice: val.ttcPrice || 0,
+            roe: f.roe || 0,
+            debtToEq: f.debtToEq || 0,
+            salesGrowth: f.salesGrowth || 0,
+            profitGrowth: f.profitGrowth || 0,
+            action: val.action || 'No Valuation Data',
+            uploadedAt: f.uploadedAt ? new Date(f.uploadedAt).getTime() : 0,
+          };
+        })
+        .filter(r => selectedFundActions.has(r.action))
+        .sort((a, b) => {
+          const va = a[fundSortConfig.key];
+          const vb = b[fundSortConfig.key];
+          if (typeof va === 'string' && typeof vb === 'string') {
+            return fundSortConfig.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+          }
+          return fundSortConfig.dir === 'asc' ? Number(va) - Number(vb) : Number(vb) - Number(va);
+        });
+
+      const badge = document.getElementById('fund-count-badge');
+      if (badge) badge.textContent = `${rows.length} companies`;
+      const tbody = document.getElementById('fund-tbody');
+      if (!tbody) return;
+
+      tbody.innerHTML = rows.length ? rows.map(r => {
+        const f = r.f;
+        const uploadedLabel = f.uploadedAt ? formatShortUploadDate(f.uploadedAt) : '-';
+        const uploadedTitle = f.uploadedAt ? formatUploadTimestamp(f.uploadedAt) : 'Not recorded';
+        const actionCls = r.action === 'Safe to Long'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : r.action === 'Safe to Short'
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return `
+          <tr onclick="openChartModal('${f.symbol}')" class="hover:bg-indigo-50/40 cursor-pointer">
+            <td class="pl-2.5 pr-1.5 py-2 overflow-hidden">
+              <div class="font-semibold text-indigo-700 truncate">${f.symbol}</div>
+              <div class="text-[10px] text-slate-400 truncate" title="${(f.name || '').replace(/"/g, '&quot;')}">${f.name || ''}</div>
+            </td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.marketCap ? Math.round(r.marketCap).toLocaleString('en-IN') : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.cmp ? '₹' + r.cmp.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : '-'}</td>
+            <td class="px-1.5 py-2 text-right font-semibold tabular-nums">${r.pitPE ? r.pitPE.toFixed(1) : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.ttcPE ? r.ttcPE.toFixed(1) : '-'}</td>
+            <td class="px-1.5 py-2 text-right font-semibold tabular-nums">${r.pitPrice ? '₹' + Math.round(r.pitPrice).toLocaleString('en-IN') : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.ttcPrice ? '₹' + Math.round(r.ttcPrice).toLocaleString('en-IN') : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums ${r.roe >= 15 ? 'text-emerald-700 font-semibold' : ''}">${r.roe ? r.roe.toFixed(1) + '%' : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.debtToEq ? r.debtToEq.toFixed(2) : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.salesGrowth ? r.salesGrowth.toFixed(1) + '%' : '-'}</td>
+            <td class="px-1.5 py-2 text-right tabular-nums">${r.profitGrowth ? r.profitGrowth.toFixed(1) + '%' : '-'}</td>
+            <td class="px-1.5 py-2">
+              <span class="inline-block px-1.5 py-0.5 text-[10px] leading-tight font-semibold rounded border break-words ${actionCls}">${r.action}</span>
+            </td>
+            <td class="pl-1.5 pr-2.5 py-2 text-[10px] text-slate-500 whitespace-nowrap" title="${uploadedTitle}">${uploadedLabel}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="13" class="px-4 py-6 text-center text-slate-400">No fundamental records found.</td></tr>';
     }
 
     // --- Drag & Drop (Admin Console) ---
     const dz = document.getElementById('drop-zone');
-    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-indigo-500', 'bg-indigo-50/40'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('border-indigo-500', 'bg-indigo-50/40'));
-    dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('border-indigo-500', 'bg-indigo-50/40'); handleBatchFiles(e.dataTransfer.files); });
+    if (dz) {
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-indigo-500', 'bg-indigo-50/40'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('border-indigo-500', 'bg-indigo-50/40'));
+      dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('border-indigo-500', 'bg-indigo-50/40'); handleBatchFiles(e.dataTransfer.files); });
+    }
 
-    // --- Filters & Tables ---
-    function indicatorLabelWithPeriod(key, period) {
+    // --- Filters & Tables (Technical Screener) ---
+    function indicatorLabelWithPeriod(key, period, source = 'close') {
       const base = INDICATORS.find(i => i.key === key)?.label || key;
+      if (isEmaIndicator(key)) {
+        const p = clampPeriod(period, defaultPeriodFor(key));
+        const srcLabel = (EMA_SOURCES.find(s => s.key === source)?.label) || 'Close';
+        return `EMA(${srcLabel}, ${p})`;
+      }
       if (isLookbackIndicator(key)) {
         const p = clampPeriod(period, defaultPeriodFor(key));
         return `${base.replace(' (Custom)', '')}(${p})`;
       }
       return base;
     }
-    function operatorLabel(op) {
-      return OPERATORS.find(o => o.key === op)?.label || op;
-    }
+    function operatorLabel(op) { return OPERATORS.find(o => o.key === op)?.label || op; }
     function formatSingleFilterText(f) {
-      const left = indicatorLabelWithPeriod(f.left, f.leftPeriod);
+      const left = indicatorLabelWithPeriod(f.left, f.leftPeriod, f.leftSource);
       const op = operatorLabel(f.op);
       const right = f.rightType === 'number'
         ? String(f.rightValue ?? '')
-        : indicatorLabelWithPeriod(f.rightValue, f.rightPeriod);
+        : indicatorLabelWithPeriod(f.rightValue, f.rightPeriod, f.rightSource);
       return `${left} ${op} ${right}`;
     }
     function formatSavedScanCriteria(item, kind) {
       const modeText = item.matchMode === 'any' ? 'ANY' : 'ALL';
       const segText = item.segment || 'Cash';
       const filterList = Array.isArray(item.filters) ? item.filters : [];
-      const parts = [];
-      parts.push(`Segment: ${segText} • Match ${modeText}`);
+      const parts = [`Segment: ${segText} • Match ${modeText}`];
       if (kind === 'trade') {
         const acts = Array.isArray(item.actions) ? item.actions : [];
         parts.push(`Actions: ${acts.length ? acts.join(', ') : 'None'}`);
       }
-      if (filterList.length) {
-        parts.push(`Filters: ${filterList.map(formatSingleFilterText).join(' ; ')}`);
-      } else {
-        parts.push('Filters: None (all symbols in segment)');
-      }
+      parts.push(filterList.length ? `Filters: ${filterList.map(formatSingleFilterText).join(' ; ')}` : 'Filters: None (all symbols in segment)');
       return parts.join(' | ');
     }
 
     function buildFilterRowsHTML(list, prefix) {
       return list.map(f => {
-        const lp = isLookbackIndicator(f.left) ? `<input type="number" min="1" max="250" value="${f.leftPeriod ?? defaultPeriodFor(f.left)}" onchange="${prefix}Update(${f.id},'leftPeriod',this.value)" class="w-16 px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-semibold text-indigo-800" />` : '';
-        const rp = (f.rightType === 'indicator' && isLookbackIndicator(f.rightValue)) ? `<input type="number" min="1" max="250" value="${f.rightPeriod ?? defaultPeriodFor(f.rightValue)}" onchange="${prefix}Update(${f.id},'rightPeriod',this.value)" class="w-16 px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-semibold text-indigo-800" />` : '';
+        const lSrc = isEmaIndicator(f.left)
+          ? `<select onchange="${prefix}Update(${f.id},'leftSource',this.value)" class="px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-medium text-indigo-800">${EMA_SOURCES.map(s => `<option value="${s.key}" ${(f.leftSource || 'close') === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}</select>`
+          : '';
+        const lp = isLookbackIndicator(f.left)
+          ? `<input type="number" min="1" max="250" value="${f.leftPeriod ?? defaultPeriodFor(f.left)}" onchange="${prefix}Update(${f.id},'leftPeriod',this.value)" class="w-16 px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-semibold text-indigo-800" />`
+          : '';
+        const rSrc = (f.rightType === 'indicator' && isEmaIndicator(f.rightValue))
+          ? `<select onchange="${prefix}Update(${f.id},'rightSource',this.value)" class="px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-medium text-indigo-800">${EMA_SOURCES.map(s => `<option value="${s.key}" ${(f.rightSource || 'close') === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}</select>`
+          : '';
+        const rp = (f.rightType === 'indicator' && isLookbackIndicator(f.rightValue))
+          ? `<input type="number" min="1" max="250" value="${f.rightPeriod ?? defaultPeriodFor(f.rightValue)}" onchange="${prefix}Update(${f.id},'rightPeriod',this.value)" class="w-16 px-2 py-1.5 text-sm border border-indigo-300 bg-indigo-50/40 rounded-lg font-semibold text-indigo-800" />`
+          : '';
         return `
           <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-lg border border-slate-200">
             <select onchange="${prefix}ChangeLeft(${f.id},this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white">${INDICATORS.map(i => `<option value="${i.key}" ${f.left===i.key?'selected':''}>${i.label}</option>`).join('')}</select>
-            ${lp}
+            ${lSrc}${lp}
             <select onchange="${prefix}Update(${f.id},'op',this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white text-indigo-700 font-medium">${OPERATORS.map(o => `<option value="${o.key}" ${f.op===o.key?'selected':''}>${o.label}</option>`).join('')}</select>
             <button onclick="${prefix}ToggleRight(${f.id})" class="px-2.5 py-1.5 text-xs font-semibold border rounded-lg bg-slate-50 cursor-pointer">${f.rightType === 'number' ? 'Num' : 'Ind'}</button>
             ${f.rightType === 'number'
               ? `<input type="number" step="any" value="${f.rightValue}" oninput="${prefix}Update(${f.id},'rightValue',this.value)" class="w-28 px-2.5 py-1.5 text-sm border rounded-lg" />`
-              : `<select onchange="${prefix}ChangeRight(${f.id},this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white">${INDICATORS.map(i => `<option value="${i.key}" ${f.rightValue===i.key?'selected':''}>${i.label}</option>`).join('')}</select>${rp}`}
+              : `<select onchange="${prefix}ChangeRight(${f.id},this.value)" class="px-2.5 py-1.5 text-sm border rounded-lg bg-white">${INDICATORS.map(i => `<option value="${i.key}" ${f.rightValue===i.key?'selected':''}>${i.label}</option>`).join('')}</select>${rSrc}${rp}`}
             <button onclick="${prefix}Delete(${f.id})" class="ml-auto text-rose-600 text-xs font-semibold px-2 py-1 cursor-pointer">Remove</button>
           </div>
         `;
       }).join('');
     }
-    function renderFilters() { document.getElementById('filter-rows-container').innerHTML = buildFilterRowsHTML(filters, 'screenerFilter'); }
-    function addFilterRow() { filters.push({ id: nextFilterId++, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '30', rightPeriod: 14, enabled: true }); renderFilters(); }
-    function screenerFilterChangeLeft(id, key) { const f = filters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); renderFilters(); }
-    function screenerFilterChangeRight(id, key) { const f = filters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); renderFilters(); }
+    function renderFilters() {
+      const box = document.getElementById('filter-rows-container');
+      if (box) box.innerHTML = buildFilterRowsHTML(filters, 'screenerFilter');
+    }
+    function addFilterRow() { filters.push({ id: nextFilterId++, left: 'ema', leftSource: 'close', leftPeriod: 9, op: 'gt', rightType: 'indicator', rightValue: 'sma', rightPeriod: 20, enabled: true }); renderFilters(); }
+    function screenerFilterChangeLeft(id, key) { const f = filters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); if (isEmaIndicator(key)) f.leftSource = f.leftSource || 'close'; renderFilters(); }
+    function screenerFilterChangeRight(id, key) { const f = filters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); if (isEmaIndicator(key)) f.rightSource = f.rightSource || 'close'; renderFilters(); }
     function screenerFilterUpdate(id, k, v) { const f = filters.find(x => x.id === id); if (f) f[k] = v; }
-    function screenerFilterToggleRight(id) { const f = filters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'sma'; f.rightPeriod = 20; renderFilters(); }
+    function screenerFilterToggleRight(id) { const f = filters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'ema'; f.rightPeriod = defaultPeriodFor(f.rightValue); f.rightSource = 'close'; renderFilters(); }
     function screenerFilterDelete(id) { filters = filters.filter(x => x.id !== id); renderFilters(); }
     function resetFilters() { filters = []; renderFilters(); runScan(); }
 
-    function resolveOperand(stock, key, period, isRightNum, numVal) {
+    function resolveOperand(stock, key, period, isRightNum, numVal, source = 'close', cache = indicatorCache) {
       if (isRightNum) return { cur: Number(numVal), prev: Number(numVal) };
-      if (isLookbackIndicator(key)) {
-        const m = getDynamicMetric(stock, key, period);
-        if (key === 'rsi' && m.curExact != null) return { cur: m.curExact, prev: m.prevExact ?? m.curExact };
+      if (isLookbackIndicator(key) || key === 'ema20') {
+        const m = getDynamicMetric(stock, key, period, source, cache);
+        if ((key === 'rsi' || key === 'ema') && m.curExact != null) return { cur: m.curExact, prev: m.prevExact ?? m.curExact };
         return m;
       }
       const cur = Number(stock[key]);
       return { cur, prev: key === 'close' ? Number(stock.prev?.close ?? cur) : cur };
     }
-    function evalFilter(s, f) {
-      const L = resolveOperand(s, f.left, f.leftPeriod, false, 0);
-      const R = resolveOperand(s, f.rightValue, f.rightPeriod, f.rightType === 'number', f.rightValue);
+    function evalFilter(s, f, cache = indicatorCache) {
+      const L = resolveOperand(s, f.left, f.leftPeriod, false, 0, f.leftSource || 'close', cache);
+      const R = resolveOperand(s, f.rightValue, f.rightPeriod, f.rightType === 'number', f.rightValue, f.rightSource || 'close', cache);
       if (f.op === 'gt') return L.cur > R.cur;
       if (f.op === 'lt') return L.cur < R.cur;
       if (f.op === 'gte') return L.cur >= R.cur;
@@ -1615,15 +2334,20 @@
       colPeriods.rsi = clampPeriod(document.getElementById('col-rsi-period').value, 14);
       colPeriods.sma1 = clampPeriod(document.getElementById('col-sma1-period').value, 20);
       colPeriods.sma2 = clampPeriod(document.getElementById('col-sma2-period').value, 50);
+      colPeriods.emaPeriod = clampPeriod(document.getElementById('col-ema-period').value, 9);
+      colPeriods.emaSource = document.getElementById('col-ema-source').value || 'close';
+      const srcLabel = (EMA_SOURCES.find(s => s.key === colPeriods.emaSource)?.label) || 'Close';
       document.getElementById('th-rsi').textContent = `RSI(${colPeriods.rsi})`;
       document.getElementById('th-sma1').textContent = `SMA(${colPeriods.sma1})`;
       document.getElementById('th-sma2').textContent = `SMA(${colPeriods.sma2})`;
+      document.getElementById('th-ema').textContent = `EMA(${srcLabel}, ${colPeriods.emaPeriod})`;
       renderResultsTable();
     }
     function getSortValue(s, key) {
       if (key === 'rsiCol') return getDynamicMetric(s, 'rsi', colPeriods.rsi).cur;
       if (key === 'sma1Col') return getDynamicMetric(s, 'sma', colPeriods.sma1).cur;
       if (key === 'sma2Col') return getDynamicMetric(s, 'sma', colPeriods.sma2).cur;
+      if (key === 'emaCol') return getDynamicMetric(s, 'ema', colPeriods.emaPeriod, colPeriods.emaSource).cur;
       return s[key];
     }
     function sortBy(key) { sortConfig = { key, dir: sortConfig.key === key && sortConfig.dir === 'desc' ? 'asc' : 'desc' }; renderResultsTable(); }
@@ -1646,22 +2370,32 @@
           <td class="px-4 py-3 text-right">${getDynamicMetric(s, 'rsi', colPeriods.rsi).cur}</td>
           <td class="px-4 py-3 text-right">${getDynamicMetric(s, 'sma', colPeriods.sma1).cur}</td>
           <td class="px-4 py-3 text-right">${getDynamicMetric(s, 'sma', colPeriods.sma2).cur}</td>
+          <td class="px-4 py-3 text-right font-medium text-purple-700">${getDynamicMetric(s, 'ema', colPeriods.emaPeriod, colPeriods.emaSource).cur}</td>
         </tr>
       `).join('');
     }
     function exportCSV() {
-      const header = `Symbol,Days,Close,PctChange,Volume,DelivPer,RSI_${colPeriods.rsi},SMA_${colPeriods.sma1},SMA_${colPeriods.sma2}\n`;
-      const body = filteredStocks.map(s => [s.symbol,s.days,s.close,s.pctChange,s.volume,s.delivPer,getDynamicMetric(s,'rsi',colPeriods.rsi).cur,getDynamicMetric(s,'sma',colPeriods.sma1).cur,getDynamicMetric(s,'sma',colPeriods.sma2).cur].join(',')).join('\n');
+      const header = `Symbol,Days,Close,PctChange,Volume,DelivPer,RSI_${colPeriods.rsi},SMA_${colPeriods.sma1},SMA_${colPeriods.sma2},EMA_${colPeriods.emaSource}_${colPeriods.emaPeriod}\n`;
+      const body = filteredStocks.map(s => [
+        s.symbol, s.days, s.close, s.pctChange, s.volume, s.delivPer,
+        getDynamicMetric(s,'rsi',colPeriods.rsi).cur,
+        getDynamicMetric(s,'sma',colPeriods.sma1).cur,
+        getDynamicMetric(s,'sma',colPeriods.sma2).cur,
+        getDynamicMetric(s,'ema',colPeriods.emaPeriod,colPeriods.emaSource).cur
+      ].join(',')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([header + body], { type: 'text/csv' })); a.download = 'scannse_eq_results.csv'; a.click();
     }
 
     // --- Trade Tab ---
-    function renderTradeFilters() { document.getElementById('trade-filter-rows-container').innerHTML = buildFilterRowsHTML(tradeFilters, 'tradeFilter'); }
+    function renderTradeFilters() {
+      const box = document.getElementById('trade-filter-rows-container');
+      if (box) box.innerHTML = buildFilterRowsHTML(tradeFilters, 'tradeFilter');
+    }
     function addTradeFilterRow() { tradeFilters.push({ id: nextTradeFilterId++, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '70', rightPeriod: 14, enabled: true }); renderTradeFilters(); }
-    function tradeFilterChangeLeft(id, key) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); renderTradeFilters(); }
-    function tradeFilterChangeRight(id, key) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); renderTradeFilters(); }
+    function tradeFilterChangeLeft(id, key) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); if (isEmaIndicator(key)) f.leftSource = f.leftSource || 'close'; renderTradeFilters(); }
+    function tradeFilterChangeRight(id, key) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); if (isEmaIndicator(key)) f.rightSource = f.rightSource || 'close'; renderTradeFilters(); }
     function tradeFilterUpdate(id, k, v) { const f = tradeFilters.find(x => x.id === id); if (f) f[k] = v; }
-    function tradeFilterToggleRight(id) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'sma'; f.rightPeriod = 20; renderTradeFilters(); }
+    function tradeFilterToggleRight(id) { const f = tradeFilters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'ema'; f.rightPeriod = defaultPeriodFor(f.rightValue); f.rightSource = 'close'; renderTradeFilters(); }
     function tradeFilterDelete(id) { tradeFilters = tradeFilters.filter(x => x.id !== id); renderTradeFilters(); }
     function resetTradeFilters() { tradeFilters = []; selectedTradeActions = new Set(TRADE_ACTION_OPTIONS); renderTradeActionOptions(); renderTradeFilters(); runTradeFilter(); }
     function runTradeFilter() {
@@ -1681,7 +2415,25 @@
           const techPass = mode === 'all' ? activeTech.every(f => evalFilter(stock, f)) : activeTech.some(f => evalFilter(stock, f));
           if (!techPass) continue;
         }
-        out.push({ symbol, action: valMeta.action, hasValuationData: valMeta.hasData, pitPE: valMeta.pitPE || 0, ttcPE: valMeta.ttcPE || 0, pitPrice: valMeta.pitPrice || 0, ttcPrice: valMeta.ttcPrice || 0 });
+        const fund = FUNDAMENTALS[symbol];
+        const marketCap = fund?.marketCap || 0;
+        const tradedValue = stock ? (Number(stock.close || 0) * Number(stock.volume || 0)) : 0;
+        const qMetrics = stock ? computeQuantMetrics(stock) : null;
+        const volatility = VOLATILITY[symbol]?.volatility ?? null;
+        out.push({
+          symbol,
+          action: valMeta.action,
+          hasValuationData: valMeta.hasData,
+          marketCap,
+          tradedValue,
+          pitPE: valMeta.pitPE || 0,
+          ttcPE: valMeta.ttcPE || 0,
+          pitPrice: valMeta.pitPrice || 0,
+          ttcPrice: valMeta.ttcPrice || 0,
+          drift: qMetrics ? qMetrics.drift : null,
+          volatility,
+          z: qMetrics ? qMetrics.z : null,
+        });
       }
       tradeResults = out; renderTradeTable();
     }
@@ -1703,22 +2455,35 @@
         const actionClass = r.action === 'Safe to Long' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
           : r.action === 'Safe to Short' ? 'bg-rose-50 text-rose-700 border-rose-200'
           : r.hasValuationData ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-500 border-slate-200';
+        const tradedTitle = r.tradedValue ? `₹${Math.round(r.tradedValue).toLocaleString('en-IN')}` : 'No EOD volume';
+        const driftCls = r.drift == null ? 'text-slate-400' : (r.drift >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold');
         return `
           <tr onclick="openChartModal('${r.symbol}')" class="hover:bg-indigo-50/50 cursor-pointer">
             <td class="px-4 py-3 font-semibold text-indigo-700">${r.symbol}</td>
             <td class="px-4 py-3"><span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-full border ${actionClass}">${r.action}</span></td>
+            <td class="px-4 py-3 text-right tabular-nums">${r.marketCap ? Math.round(r.marketCap).toLocaleString('en-IN') : '-'}</td>
+            <td class="px-4 py-3 text-right tabular-nums" title="${tradedTitle}">${r.tradedValue ? formatValueINR(r.tradedValue) : '-'}</td>
             <td class="px-4 py-3 text-right font-semibold">${r.pitPE ? Number(r.pitPE).toFixed(2) : '-'}</td>
             <td class="px-4 py-3 text-right">${r.ttcPE ? Number(r.ttcPE).toFixed(2) : '-'}</td>
             <td class="px-4 py-3 text-right font-semibold">${r.pitPrice ? '₹' + Number(r.pitPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>
             <td class="px-4 py-3 text-right">${r.ttcPrice ? '₹' + Number(r.ttcPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>
+            <td class="px-4 py-3 text-right tabular-nums ${driftCls}">${r.drift != null ? r.drift.toFixed(2) : '-'}</td>
+            <td class="px-4 py-3 text-right font-semibold text-indigo-700 tabular-nums">${r.volatility != null ? (r.volatility * 100).toFixed(2) + '%' : '-'}</td>
+            <td class="px-4 py-3 text-right font-semibold tabular-nums">${r.z != null ? r.z.toFixed(2) : '-'}</td>
           </tr>
         `;
-      }).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No matching trade candidates.</td></tr>';
+      }).join('') : '<tr><td colspan="11" class="px-4 py-6 text-center text-slate-400">No matching trade candidates.</td></tr>';
     }
     function exportTradeCSV() {
       const rows = getSortedTradeRows();
-      const header = 'Bhavcopy_EOD_Date,Symbol,Valuation_Action,Point_in_Time_PE,TTC_PE,PIT_Price,TTC_Price\n';
-      const body = rows.map(r => [latestUploadedDate || 'N/A', r.symbol, `"${String(r.action).replace(/"/g, '""')}"`, r.pitPE || 0, r.ttcPE || 0, r.pitPrice || 0, r.ttcPrice || 0].join(',')).join('\n');
+      const header = 'Bhavcopy_EOD_Date,Symbol,Valuation_Action,Market_Cap_Cr,Traded_Value,Point_in_Time_PE,TTC_PE,PIT_Price,TTC_Price,Drift_r10,Volatility_Pct,Z_Value\n';
+      const body = rows.map(r => [
+        latestUploadedDate || 'N/A', r.symbol, `"${String(r.action).replace(/"/g, '""')}"`,
+        r.marketCap || 0, r.tradedValue || 0, r.pitPE || 0, r.ttcPE || 0, r.pitPrice || 0, r.ttcPrice || 0,
+        r.drift != null ? r.drift.toFixed(4) : '',
+        r.volatility != null ? (r.volatility * 100).toFixed(2) + '%' : '',
+        r.z != null ? r.z.toFixed(2) : ''
+      ].join(',')).join('\n');
       const suffix = latestUploadedDate ? `_${latestUploadedDate}` : '';
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([header + body], { type: 'text/csv' }));
@@ -1726,252 +2491,639 @@
       a.click();
     }
 
-    // --- Table-Formatted Client-side PDF Generator (Landscape Letter/A4-style PDF 1.4) ---
+    // --- BACKTEST TAB (Strict Point-in-Time Engine) ---
+    function populateBacktestDateSelect() {
+      const sel = document.getElementById('bt-as-of-date');
+      if (!sel) return;
+      const prev = sel.value;
+      const dates = Array.from(uploadedDateCounts.keys()).sort((a, b) => b.localeCompare(a));
+      if (!dates.length) {
+        sel.innerHTML = '<option value="">No EOD Loaded</option>';
+        updateBacktestStatusBadge();
+        return;
+      }
+      sel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (prev && dates.includes(prev)) sel.value = prev;
+      else sel.value = dates[0];
+      updateBacktestStatusBadge();
+    }
+
+    function updateBacktestStatusBadge() {
+      const badge = document.getElementById('bt-status-badge');
+      const asOfDate = document.getElementById('bt-as-of-date')?.value || '';
+      if (!badge) return;
+      if (!asOfDate) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        badge.textContent = '0 sessions • 0 symbols';
+        return;
+      }
+      let sessionsCount = 0;
+      for (const d of uploadedDateCounts.keys()) {
+        if (d <= asOfDate) sessionsCount++;
+      }
+      const symbolsOnDate = uploadedDateCounts.get(asOfDate) || 0;
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      badge.textContent = `${sessionsCount} session${sessionsCount === 1 ? '' : 's'} up to ${asOfDate} • ${symbolsOnDate} symbols on EOD`;
+    }
+
+    function populateBacktestSavedSelect() {
+      const sel = document.getElementById('bt-saved-select');
+      if (!sel) return;
+      const scans = getSavedScans();
+      const trades = getSavedTradeFilters();
+      const opts = ['<option value="">-- Load Saved Scan / Trade Filter --</option>'];
+      if (scans.length) {
+        opts.push('<optgroup label="Saved Technical Scans">');
+        scans.forEach((s, i) => opts.push(`<option value="screener:${i}">${s.title}</option>`));
+        opts.push('</optgroup>');
+      }
+      if (trades.length) {
+        opts.push('<optgroup label="Saved Trade Filters">');
+        trades.forEach((t, i) => opts.push(`<option value="trade:${i}">${t.title}</option>`));
+        opts.push('</optgroup>');
+      }
+      sel.innerHTML = opts.join('');
+    }
+
+    function loadSavedIntoBacktest() {
+      const val = document.getElementById('bt-saved-select')?.value || '';
+      if (!val) { showToast('Select a saved scan or trade filter first'); return; }
+      const [kind, idxStr] = val.split(':');
+      const idx = parseInt(idxStr, 10);
+      const item = kind === 'trade' ? getSavedTradeFilters()[idx] : getSavedScans()[idx];
+      if (!item) return;
+
+      btFilters = (item.filters || []).map(f => ({ ...f, id: nextBtFilterId++ }));
+      if (item.segment) document.getElementById('bt-segment-select').value = item.segment;
+      if (item.matchMode) document.getElementById('bt-match-mode').value = item.matchMode;
+      if (kind === 'trade' && Array.isArray(item.actions)) {
+        selectedBtActions = new Set(item.actions.filter(a => TRADE_ACTION_OPTIONS.includes(a)));
+      } else {
+        selectedBtActions = new Set(TRADE_ACTION_OPTIONS);
+      }
+      renderBacktestActionOptions();
+      renderBacktestFilters();
+      runBacktest();
+      showToast(`Loaded "${item.title}" into Backtest`);
+    }
+
+    function renderBacktestActionOptions() {
+      const box = document.getElementById('bt-action-checkboxes');
+      if (!box) return;
+      box.innerHTML = TRADE_ACTION_OPTIONS.map((act, idx) => {
+        const checked = selectedBtActions.has(act) ? 'checked' : '';
+        return `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="bt-act-${idx}" ${checked} onchange="toggleBacktestActionSelection('${act.replace(/'/g, "\\'")}')" class="rounded border-slate-300 text-indigo-600 cursor-pointer" />
+            <span>${act}</span>
+          </label>
+        `;
+      }).join('');
+    }
+    function toggleBacktestActionSelection(action) {
+      if (selectedBtActions.has(action)) selectedBtActions.delete(action);
+      else selectedBtActions.add(action);
+      runBacktest();
+    }
+    function setAllBacktestActions(selectAll) {
+      selectedBtActions = selectAll ? new Set(TRADE_ACTION_OPTIONS) : new Set();
+      renderBacktestActionOptions();
+      runBacktest();
+    }
+
+    function renderBacktestFilters() {
+      const box = document.getElementById('bt-filter-rows-container');
+      if (box) box.innerHTML = buildFilterRowsHTML(btFilters, 'btFilter');
+    }
+    function addBacktestFilterRow() {
+      btFilters.push({ id: nextBtFilterId++, left: 'rsi', leftPeriod: 14, op: 'lt', rightType: 'number', rightValue: '70', rightPeriod: 14, enabled: true });
+      renderBacktestFilters();
+    }
+    function btFilterChangeLeft(id, key) { const f = btFilters.find(x => x.id === id); if (!f) return; f.left = key; f.leftPeriod = defaultPeriodFor(key); if (isEmaIndicator(key)) f.leftSource = f.leftSource || 'close'; renderBacktestFilters(); }
+    function btFilterChangeRight(id, key) { const f = btFilters.find(x => x.id === id); if (!f) return; f.rightValue = key; f.rightPeriod = defaultPeriodFor(key); if (isEmaIndicator(key)) f.rightSource = f.rightSource || 'close'; renderBacktestFilters(); }
+    function btFilterUpdate(id, k, v) { const f = btFilters.find(x => x.id === id); if (f) f[k] = v; }
+    function btFilterToggleRight(id) { const f = btFilters.find(x => x.id === id); if (!f) return; f.rightType = f.rightType === 'number' ? 'indicator' : 'number'; f.rightValue = f.rightType === 'number' ? '50' : 'ema'; f.rightPeriod = defaultPeriodFor(f.rightValue); f.rightSource = 'close'; renderBacktestFilters(); }
+    function btFilterDelete(id) { btFilters = btFilters.filter(x => x.id !== id); renderBacktestFilters(); }
+    function resetBacktestFilters() {
+      btFilters = [];
+      selectedBtActions = new Set(TRADE_ACTION_OPTIONS);
+      renderBacktestActionOptions();
+      renderBacktestFilters();
+      runBacktest();
+    }
+
+    /**
+     * Strictly truncates every symbol's Bhavcopy bars to b.date <= asOfDate.
+     * Treats the last bar on or before asOfDate as the latest EOD bar.
+     */
+    function buildStocksSnapshotAsOf(asOfDate) {
+      const snapshot = [];
+      if (!asOfDate) return snapshot;
+      for (const [symbol, bars] of memoryBarsMap.entries()) {
+        if (!bars || !bars.length) continue;
+        const truncated = bars.filter(b => b.date && b.date <= asOfDate);
+        if (!truncated.length) continue;
+        const st = buildStockObjectFromBars(symbol, truncated);
+        if (st) snapshot.push(st);
+      }
+      return snapshot;
+    }
+
+    function runBacktest() {
+      const asOfDate = document.getElementById('bt-as-of-date')?.value || '';
+      updateBacktestStatusBadge();
+      if (!asOfDate) {
+        btResults = [];
+        btSnapshotStocks = [];
+        btSnapshotMap.clear();
+        renderBacktestTable();
+        return;
+      }
+
+      // Reset isolated indicator cache so no future bars or previous dates leak
+      btIndicatorCache = new Map();
+      btSnapshotStocks = buildStocksSnapshotAsOf(asOfDate);
+      btSnapshotMap = new Map(btSnapshotStocks.map(s => [s.symbol, s]));
+
+      const mode = document.getElementById('bt-match-mode')?.value || 'all';
+      const seg = document.getElementById('bt-segment-select')?.value || 'Cash';
+      const activeFilters = btFilters.filter(f => f.enabled !== false);
+
+      const out = [];
+      for (const stock of btSnapshotStocks) {
+        if (!stock.segments.includes(seg)) continue;
+        const valMeta = getValuationActionForSymbol(stock.symbol, stock);
+        if (!selectedBtActions.has(valMeta.action)) continue;
+        if (activeFilters.length) {
+          const pass = mode === 'all'
+            ? activeFilters.every(f => evalFilter(stock, f, btIndicatorCache))
+            : activeFilters.some(f => evalFilter(stock, f, btIndicatorCache));
+          if (!pass) continue;
+        }
+        const rsi14 = getDynamicMetric(stock, 'rsi', 14, 'close', btIndicatorCache).cur;
+        const sma20 = getDynamicMetric(stock, 'sma', 20, 'close', btIndicatorCache).cur;
+        const ema9 = getDynamicMetric(stock, 'ema', 9, 'close', btIndicatorCache).cur;
+        const qMetrics = computeQuantMetrics(stock);
+        out.push({
+          symbol: stock.symbol,
+          lastDate: stock.lastDate,
+          days: stock.days,
+          close: stock.close,
+          pctChange: stock.pctChange,
+          volume: stock.volume,
+          delivPer: stock.delivPer,
+          rsi14,
+          sma20,
+          ema9,
+          drift: qMetrics ? qMetrics.drift : null,
+          z: qMetrics ? qMetrics.z : null,
+          action: valMeta.action,
+          hasValuationData: valMeta.hasData,
+        });
+      }
+      btResults = out;
+      renderBacktestTable();
+    }
+
+    function sortBacktestBy(key) {
+      btSortConfig = { key, dir: btSortConfig.key === key && btSortConfig.dir === 'desc' ? 'asc' : 'desc' };
+      renderBacktestTable();
+    }
+
+    function getSortedBacktestRows() {
+      const q = (document.getElementById('bt-search-input')?.value || '').trim().toLowerCase();
+      return btResults
+        .filter(r => r.symbol.toLowerCase().includes(q) || r.action.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const va = a[btSortConfig.key] ?? -Infinity, vb = b[btSortConfig.key] ?? -Infinity;
+          if (typeof va === 'string' && typeof vb === 'string') {
+            return btSortConfig.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+          }
+          return btSortConfig.dir === 'asc' ? Number(va) - Number(vb) : Number(vb) - Number(va);
+        });
+    }
+
+    function renderBacktestTable() {
+      const rows = getSortedBacktestRows();
+      const badge = document.getElementById('bt-count-badge');
+      if (badge) badge.textContent = `${rows.length} matches`;
+      const tbody = document.getElementById('bt-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.length ? rows.slice(0, 500).map(r => {
+        const actionClass = r.action === 'Safe to Long' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : r.action === 'Safe to Short' ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : r.hasValuationData ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-500 border-slate-200';
+        const driftCls = r.drift == null ? 'text-slate-400' : (r.drift >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold');
+        return `
+          <tr onclick="openBacktestChartModal('${r.symbol}')" class="hover:bg-indigo-50/50 cursor-pointer">
+            <td class="px-3.5 py-3 font-semibold text-indigo-700">${r.symbol}</td>
+            <td class="px-3.5 py-3 text-xs text-slate-600 whitespace-nowrap">${r.lastDate}</td>
+            <td class="px-3 py-3 text-right text-xs text-slate-400">${r.days}</td>
+            <td class="px-3.5 py-3 text-right font-semibold">₹${r.close.toLocaleString('en-IN')}</td>
+            <td class="px-3.5 py-3 text-right ${r.pctChange >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold">${r.pctChange >= 0 ? '+' : ''}${r.pctChange}%</td>
+            <td class="px-3.5 py-3 text-right tabular-nums">${r.volume.toLocaleString('en-IN')}</td>
+            <td class="px-3.5 py-3 text-right tabular-nums">${r.delivPer.toFixed(1)}%</td>
+            <td class="px-3.5 py-3 text-right tabular-nums">${r.rsi14}</td>
+            <td class="px-3.5 py-3 text-right tabular-nums">${r.sma20}</td>
+            <td class="px-3.5 py-3 text-right font-medium text-purple-700 tabular-nums">${r.ema9}</td>
+            <td class="px-3.5 py-3 text-right tabular-nums ${driftCls}">${r.drift != null ? r.drift.toFixed(2) : '-'}</td>
+            <td class="px-3.5 py-3 text-right font-semibold tabular-nums">${r.z != null ? r.z.toFixed(2) : '-'}</td>
+            <td class="px-3.5 py-3"><span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-full border ${actionClass}">${r.action}</span></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="13" class="px-4 py-6 text-center text-slate-400">No matching stocks for the selected As-of Date and filters.</td></tr>';
+    }
+
+    function openBacktestChartModal(symbol) {
+      const snap = btSnapshotMap.get(symbol);
+      if (!snap) { openChartModal(symbol); return; }
+      openChartModal(symbol, snap);
+    }
+
+    function exportBacktestCSV() {
+      const asOfDate = document.getElementById('bt-as-of-date')?.value || 'no_date';
+      const rows = getSortedBacktestRows();
+      const header = 'Symbol,As_Of_Date,Days,Close,PctChange,Volume,DelivPer,RSI_14,SMA_20,EMA_9,Drift_r10,Z_Value,Valuation_Action_P16\n';
+      const body = rows.map(r => [
+        r.symbol, r.lastDate, r.days, r.close, r.pctChange, r.volume, r.delivPer,
+        r.rsi14, r.sma20, r.ema9,
+        r.drift != null ? r.drift.toFixed(4) : '',
+        r.z != null ? r.z.toFixed(2) : '',
+        `"${String(r.action).replace(/"/g, '""')}"`
+      ].join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([header + body], { type: 'text/csv' }));
+      a.download = `scannse_backtest_${asOfDate}.csv`;
+      a.click();
+    }
+
+    // --- Table-Formatted Client-side PDF Generator ---
     function pdfEscape(str) {
       return String(str || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
     }
     function wrapTextForPdf(text, maxChars) {
       const words = String(text || '').split(/\s+/).filter(Boolean);
       if (!words.length) return [''];
-      const lines = [];
-      let cur = '';
+      const lines = []; let cur = '';
       for (const w of words) {
         const next = cur ? `${cur} ${w}` : w;
         if (next.length <= maxChars) cur = next;
-        else {
-          if (cur) lines.push(cur);
-          cur = w.length > maxChars ? w.slice(0, maxChars) : w;
-        }
+        else { if (cur) lines.push(cur); cur = w.length > maxChars ? w.slice(0, maxChars) : w; }
       }
       if (cur) lines.push(cur);
       return lines;
     }
+    function buildTradeColumns() {
+      return [
+        { label: '#', width: 22, align: 'left' },
+        { label: 'Symbol', width: 68, align: 'left' },
+        { label: 'Valuation Action', width: 132, align: 'left' },
+        { label: 'Mkt Cap', width: 58, align: 'right' },
+        { label: 'Traded Val', width: 62, align: 'right' },
+        { label: 'PIT PE', width: 46, align: 'right' },
+        { label: 'TTC PE', width: 46, align: 'right' },
+        { label: 'PIT Price', width: 60, align: 'right' },
+        { label: 'TTC Price', width: 60, align: 'right' },
+        { label: 'Drift', width: 54, align: 'right' },
+        { label: 'Vol %', width: 56, align: 'right' },
+        { label: 'Z Val', width: 56, align: 'right' },
+      ];
+    }
+    function formatTradeRowForPDF(r, idx) {
+      return [
+        String(idx + 1),
+        r.symbol,
+        r.action,
+        r.marketCap ? Math.round(r.marketCap).toLocaleString('en-IN') : '-',
+        r.tradedValue ? formatValueINR(r.tradedValue).replace('₹', 'Rs ') : '-',
+        r.pitPE ? Number(r.pitPE).toFixed(2) : '-',
+        r.ttcPE ? Number(r.ttcPE).toFixed(2) : '-',
+        r.pitPrice ? 'Rs ' + Number(r.pitPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-',
+        r.ttcPrice ? 'Rs ' + Number(r.ttcPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-',
+        r.drift != null ? r.drift.toFixed(2) : '-',
+        r.volatility != null ? (r.volatility * 100).toFixed(2) + '%' : '-',
+        r.z != null ? r.z.toFixed(2) : '-',
+      ];
+    }
     function buildTablePDFBlob({ title, subtitle, columns, rows }) {
-      // Landscape 792 x 612 pt
-      const pageW = 792;
-      const pageH = 612;
-      const marginX = 36;
-      const tableW = pageW - marginX * 2; // 720pt
-      const headerTopY = pageH - 44;
-      const tableStartY = pageH - 96;
-      const bottomLimitY = 52;
-      const rowPadY = 6;
-      const lineH = 11;
-      const headerRowH = 24;
+      const pageW = 792, pageH = 612, marginX = 36, tableW = pageW - marginX * 2;
+      const headerTopY = pageH - 44, tableStartY = pageH - 96, bottomLimitY = 52;
+      const rowPadY = 6, lineH = 11, headerRowH = 24;
+      const pages = []; let ops = [], pageNum = 0;
 
-      const pages = [];
-      let ops = [];
-      let pageNum = 0;
-
-      const drawPageChrome = (pNum) => {
-        ops.push('q');
-        // Title bar
-        ops.push('0.14 0.18 0.45 rg');
-        ops.push(`${marginX} ${headerTopY - 8} ${tableW} 32 re f`);
-        ops.push('BT /F1 13 Tf 1 1 1 rg');
-        ops.push(`${marginX + 10} ${headerTopY + 5} Td (${pdfEscape(title)}) Tj`);
-        ops.push('ET');
-
-        // Subtitle
-        ops.push('BT /F1 8.5 Tf 0.28 0.33 0.41 rg');
-        ops.push(`${marginX} ${headerTopY - 22} Td (${pdfEscape(subtitle)}) Tj`);
-        ops.push('ET');
-
-        // Table Header Row
-        ops.push('0.93 0.95 0.98 rg');
-        ops.push(`${marginX} ${tableStartY - headerRowH} ${tableW} ${headerRowH} re f`);
-        ops.push('0.75 0.80 0.86 RG 0.75 w');
-        ops.push(`${marginX} ${tableStartY - headerRowH} ${tableW} ${headerRowH} re S`);
-
+      const drawPageChrome = () => {
+        ops.push('q', '0.14 0.18 0.45 rg', `${marginX} ${headerTopY - 8} ${tableW} 32 re f`);
+        ops.push('BT /F1 13 Tf 1 1 1 rg', `${marginX + 10} ${headerTopY + 5} Td (${pdfEscape(title)}) Tj`, 'ET');
+        ops.push('BT /F1 8.5 Tf 0.28 0.33 0.41 rg', `${marginX} ${headerTopY - 22} Td (${pdfEscape(subtitle)}) Tj`, 'ET');
+        ops.push('0.93 0.95 0.98 rg', `${marginX} ${tableStartY - headerRowH} ${tableW} ${headerRowH} re f`);
+        ops.push('0.75 0.80 0.86 RG 0.75 w', `${marginX} ${tableStartY - headerRowH} ${tableW} ${headerRowH} re S`);
         let x = marginX;
         for (let c = 0; c < columns.length; c++) {
           const col = columns[c];
-          if (c > 0) {
-            ops.push(`${x} ${tableStartY - headerRowH} m ${x} ${tableStartY} l S`);
-          }
-          ops.push('BT /F2 8 Tf 0.12 0.16 0.24 rg');
-          const textX = col.align === 'right' ? (x + col.width - 6 - col.label.length * 4.2) : (x + 6);
-          ops.push(`${Math.max(x + 4, textX)} ${tableStartY - headerRowH + 8} Td (${pdfEscape(col.label)}) Tj`);
-          ops.push('ET');
+          if (c > 0) ops.push(`${x} ${tableStartY - headerRowH} m ${x} ${tableStartY} l S`);
+          ops.push('BT /F2 7.5 Tf 0.12 0.16 0.24 rg');
+          const textX = col.align === 'right' ? (x + col.width - 4 - col.label.length * 3.8) : (x + 4);
+          ops.push(`${Math.max(x + 3, textX).toFixed(1)} ${tableStartY - headerRowH + 8} Td (${pdfEscape(col.label)}) Tj`, 'ET');
           x += col.width;
         }
         ops.push('Q');
         return tableStartY - headerRowH;
       };
-
-      const flushPage = (totalPagesHint) => {
-        // Footer
-        const footer = `Page ${pageNum}   |   ScanNSE Trade Report`;
-        ops.push('BT /F1 8 Tf 0.42 0.47 0.54 rg');
-        ops.push(`${marginX} 26 Td (${pdfEscape(footer)}) Tj`);
-        ops.push('ET');
-        pages.push(ops.join('\n'));
-        ops = [];
+      const flushPage = () => {
+        ops.push('BT /F1 8 Tf 0.42 0.47 0.54 rg', `${marginX} 26 Td (${pdfEscape(`Page ${pageNum}   |   ScanNSE Trade Report`)}) Tj`, 'ET');
+        pages.push(ops.join('\n')); ops = [];
       };
 
-      pageNum = 1;
-      let curY = drawPageChrome(pageNum);
-
+      pageNum = 1; let curY = drawPageChrome();
       for (let rIdx = 0; rIdx < rows.length; rIdx++) {
         const row = rows[rIdx];
-        const cellLines = columns.map((col, cIdx) => {
-          const raw = String(row[cIdx] ?? '');
-          const maxChars = Math.max(6, Math.floor((col.width - 12) / 4.6));
-          return wrapTextForPdf(raw, maxChars);
-        });
-        const maxLines = Math.max(...cellLines.map(l => l.length), 1);
-        const rowH = maxLines * lineH + rowPadY * 2;
-
-        if (curY - rowH < bottomLimitY) {
-          flushPage();
-          pageNum += 1;
-          curY = drawPageChrome(pageNum);
-        }
-
+        const cellLines = columns.map((col, cIdx) => wrapTextForPdf(String(row[cIdx] ?? ''), Math.max(5, Math.floor((col.width - 8) / 4.2))));
+        const rowH = Math.max(...cellLines.map(l => l.length), 1) * lineH + rowPadY * 2;
+        if (curY - rowH < bottomLimitY) { flushPage(); pageNum += 1; curY = drawPageChrome(); }
         const rowBottomY = curY - rowH;
         ops.push('q');
-        // Zebra fill
-        if (rIdx % 2 === 1) {
-          ops.push('0.98 0.99 1.0 rg');
-          ops.push(`${marginX} ${rowBottomY} ${tableW} ${rowH} re f`);
-        }
-        // Row border
-        ops.push('0.82 0.85 0.90 RG 0.5 w');
-        ops.push(`${marginX} ${rowBottomY} ${tableW} ${rowH} re S`);
-
+        if (rIdx % 2 === 1) ops.push('0.98 0.99 1.0 rg', `${marginX} ${rowBottomY} ${tableW} ${rowH} re f`);
+        ops.push('0.82 0.85 0.90 RG 0.5 w', `${marginX} ${rowBottomY} ${tableW} ${rowH} re S`);
         let x = marginX;
         for (let c = 0; c < columns.length; c++) {
           const col = columns[c];
-          if (c > 0) {
-            ops.push(`${x} ${rowBottomY} m ${x} ${curY} l S`);
-          }
+          if (c > 0) ops.push(`${x} ${rowBottomY} m ${x} ${curY} l S`);
           const lines = cellLines[c];
           for (let l = 0; l < lines.length; l++) {
             const text = lines[l];
             const yPos = curY - rowPadY - (l + 0.8) * lineH;
-            const estW = text.length * 4.3;
-            const textX = col.align === 'right'
-              ? Math.max(x + 4, x + col.width - 6 - estW)
-              : (x + 6);
-            ops.push('BT');
-            ops.push(c === 0 ? '/F2 8.2 Tf 0.14 0.22 0.72 rg' : '/F1 8.2 Tf 0.15 0.19 0.26 rg');
-            ops.push(`${textX.toFixed(1)} ${yPos.toFixed(1)} Td (${pdfEscape(text)}) Tj`);
-            ops.push('ET');
+            const textX = col.align === 'right' ? Math.max(x + 3, x + col.width - 4 - text.length * 3.9) : (x + 4);
+            ops.push('BT', c === 1 ? '/F2 7.5 Tf 0.14 0.22 0.72 rg' : '/F1 7.5 Tf 0.15 0.19 0.26 rg', `${textX.toFixed(1)} ${yPos.toFixed(1)} Td (${pdfEscape(text)}) Tj`, 'ET');
           }
           x += col.width;
         }
-        ops.push('Q');
-        curY = rowBottomY;
+        ops.push('Q'); curY = rowBottomY;
       }
-
-      if (!rows.length) {
-        ops.push('BT /F1 9.5 Tf 0.4 0.45 0.52 rg');
-        ops.push(`${marginX + 8} ${curY - 24} Td (No matching trade candidates for the selected filters.) Tj`);
-        ops.push('ET');
-      }
+      if (!rows.length) ops.push('BT /F1 9.5 Tf 0.4 0.45 0.52 rg', `${marginX + 8} ${curY - 24} Td (No matching trade candidates for the selected filters.) Tj`, 'ET');
       flushPage();
 
       const objects = [];
       const addObj = (body) => { objects.push(body); return objects.length; };
-      const catalogId = addObj('');
-      const pagesId = addObj('');
+      const catalogId = addObj(''), pagesId = addObj('');
       const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
       const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
-      const pageIds = [];
-
-      for (const streamStr of pages) {
+      const pageIds = pages.map(streamStr => {
         const contentId = addObj(`<< /Length ${streamStr.length} >>\nstream\n${streamStr}\nendstream`);
-        const pageId = addObj(
-          `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-          `/Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> ` +
-          `/Contents ${contentId} 0 R >>`
-        );
-        pageIds.push(pageId);
-      }
-
+        return addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+      });
       objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
       objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-
-      let pdf = '%PDF-1.4\n';
-      const offsets = [0];
-      for (let i = 0; i < objects.length; i++) {
-        offsets.push(pdf.length);
-        pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
-      }
+      let pdf = '%PDF-1.4\n'; const offsets = [0];
+      for (let i = 0; i < objects.length; i++) { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`; }
       const xrefPos = pdf.length;
       pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-      for (let i = 1; i <= objects.length; i++) {
-        pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
-      }
+      for (let i = 1; i <= objects.length; i++) pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
       pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
       return new Blob([pdf], { type: 'application/pdf' });
     }
-
     function downloadTradePDFWithDate() {
       const rows = getSortedTradeRows();
       const bhavDate = latestUploadedDate || 'No EOD Uploaded';
       const seg = document.getElementById('trade-segment-select')?.value || 'Cash';
-      const generatedAt = formatUploadTimestamp(new Date());
-
-      const columns = [
-        { label: '#', width: 34, align: 'left' },
-        { label: 'Symbol', width: 110, align: 'left' },
-        { label: 'Valuation Action', width: 256, align: 'left' },
-        { label: 'PIT PE', width: 72, align: 'right' },
-        { label: 'TTC PE', width: 72, align: 'right' },
-        { label: 'PIT Price', width: 88, align: 'right' },
-        { label: 'TTC Price', width: 88, align: 'right' },
-      ];
-
-      const tableRows = rows.slice(0, 500).map((r, idx) => [
-        String(idx + 1),
-        r.symbol,
-        r.action,
-        r.pitPE ? Number(r.pitPE).toFixed(2) : '-',
-        r.ttcPE ? Number(r.ttcPE).toFixed(2) : '-',
-        r.pitPrice ? 'Rs ' + Number(r.pitPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-',
-        r.ttcPrice ? 'Rs ' + Number(r.ttcPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-',
-      ]);
-
+      const columns = buildTradeColumns();
+      const tableRows = rows.slice(0, 500).map((r, idx) => formatTradeRowForPDF(r, idx));
       const blob = buildTablePDFBlob({
         title: `ScanNSE Trade Candidates  |  Bhavcopy EOD: ${bhavDate}`,
-        subtitle: `Segment: ${seg}   |   Matches: ${rows.length}   |   Generated: ${generatedAt}`,
-        columns,
-        rows: tableRows,
+        subtitle: `Segment: ${seg}   |   Matches: ${rows.length}   |   Generated: ${formatUploadTimestamp(new Date())}`,
+        columns, rows: tableRows,
       });
-
-      const dateSlug = latestUploadedDate || 'no_bhavcopy';
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `scannse_trade_candidates_${dateSlug}.pdf`;
+      a.download = `scannse_trade_candidates_${latestUploadedDate || 'no_bhavcopy'}.pdf`;
       a.click();
       showToast(`Downloaded table PDF (${bhavDate})`);
     }
 
-    // --- Navigation & Saved Scans (with Edit + Criteria Text) ---
+    // --- Multi-Section Table PDF for MIS Report ---
+    function buildMultiSectionTablePDFBlob({ title, subtitle, columns, sections }) {
+      const pageW = 792, pageH = 612, marginX = 36, tableW = pageW - marginX * 2;
+      const headerTopY = pageH - 42, bottomLimitY = 48;
+      const rowPadY = 5, lineH = 10, headerRowH = 22;
+      const pages = []; let ops = [], pageNum = 0, curY = 0;
+
+      const drawDocChrome = () => {
+        ops.push('q', '0.14 0.18 0.45 rg', `${marginX} ${headerTopY - 6} ${tableW} 28 re f`);
+        ops.push('BT /F2 12 Tf 1 1 1 rg', `${marginX + 10} ${headerTopY + 5} Td (${pdfEscape(title)}) Tj`, 'ET');
+        ops.push('BT /F1 8 Tf 0.28 0.33 0.41 rg', `${marginX} ${headerTopY - 19} Td (${pdfEscape(subtitle)}) Tj`, 'ET');
+        ops.push('Q');
+        curY = headerTopY - 30;
+      };
+      const drawTableHeader = () => {
+        ops.push('q', '0.93 0.95 0.98 rg', `${marginX} ${curY - headerRowH} ${tableW} ${headerRowH} re f`);
+        ops.push('0.75 0.80 0.86 RG 0.7 w', `${marginX} ${curY - headerRowH} ${tableW} ${headerRowH} re S`);
+        let x = marginX;
+        for (let c = 0; c < columns.length; c++) {
+          const col = columns[c];
+          if (c > 0) ops.push(`${x} ${curY - headerRowH} m ${x} ${curY} l S`);
+          ops.push('BT /F2 7.2 Tf 0.12 0.16 0.24 rg');
+          const textX = col.align === 'right' ? (x + col.width - 4 - col.label.length * 3.8) : (x + 4);
+          ops.push(`${Math.max(x + 3, textX).toFixed(1)} ${curY - headerRowH + 7.5} Td (${pdfEscape(col.label)}) Tj`, 'ET');
+          x += col.width;
+        }
+        ops.push('Q');
+        curY -= headerRowH;
+      };
+      const drawSectionBanner = (heading, logic) => {
+        const logicLines = wrapTextForPdf(`Filtering Logic: ${logic}`, 128);
+        const bannerH = 18 + logicLines.length * 10;
+        ops.push('q', '0.94 0.96 1.0 rg', `${marginX} ${curY - bannerH} ${tableW} ${bannerH} re f`);
+        ops.push('0.62 0.70 0.90 RG 0.7 w', `${marginX} ${curY - bannerH} ${tableW} ${bannerH} re S`);
+        ops.push('BT /F2 9 Tf 0.12 0.18 0.52 rg', `${marginX + 6} ${curY - 12} Td (${pdfEscape(heading)}) Tj`, 'ET');
+        logicLines.forEach((ln, idx) => {
+          ops.push('BT /F1 7.2 Tf 0.25 0.30 0.38 rg', `${marginX + 6} ${curY - 22 - idx * 10} Td (${pdfEscape(ln)}) Tj`, 'ET');
+        });
+        ops.push('Q');
+        curY -= bannerH + 2;
+      };
+      const flushPage = () => {
+        ops.push('BT /F1 7.5 Tf 0.42 0.47 0.54 rg', `${marginX} 24 Td (${pdfEscape(`Page ${pageNum}   |   ScanNSE MIS Report`)}) Tj`, 'ET');
+        pages.push(ops.join('\n')); ops = [];
+      };
+      const newPage = () => { flushPage(); pageNum += 1; drawDocChrome(); };
+
+      pageNum = 1; drawDocChrome();
+      sections.forEach((sec, sIdx) => {
+        if (sIdx > 0) curY -= 14;
+        const logicLines = wrapTextForPdf(`Filtering Logic: ${sec.logic}`, 128);
+        const minNeeded = (18 + logicLines.length * 10) + headerRowH + 28;
+        if (curY - minNeeded < bottomLimitY) newPage();
+        drawSectionBanner(sec.heading, sec.logic);
+        drawTableHeader();
+
+        if (!sec.rows.length) {
+          const emptyH = 20;
+          ops.push('q', '0.82 0.85 0.90 RG 0.5 w', `${marginX} ${curY - emptyH} ${tableW} ${emptyH} re S`);
+          ops.push('BT /F1 7.8 Tf 0.45 0.50 0.58 rg', `${marginX + 6} ${curY - 13} Td (No matching stocks for this scan.) Tj`, 'ET', 'Q');
+          curY -= emptyH;
+          return;
+        }
+
+        sec.rows.forEach((row, rIdx) => {
+          const cellLines = columns.map((col, cIdx) =>
+            wrapTextForPdf(String(row[cIdx] ?? ''), Math.max(5, Math.floor((col.width - 8) / 4.1)))
+          );
+          const rowH = Math.max(...cellLines.map(l => l.length), 1) * lineH + rowPadY * 2;
+          if (curY - rowH < bottomLimitY) {
+            newPage();
+            drawSectionBanner(`${sec.heading} (contd.)`, sec.logic);
+            drawTableHeader();
+          }
+          const rowBottomY = curY - rowH;
+          ops.push('q');
+          if (rIdx % 2 === 1) ops.push('0.98 0.99 1.0 rg', `${marginX} ${rowBottomY} ${tableW} ${rowH} re f`);
+          ops.push('0.82 0.85 0.90 RG 0.5 w', `${marginX} ${rowBottomY} ${tableW} ${rowH} re S`);
+          let x = marginX;
+          for (let c = 0; c < columns.length; c++) {
+            const col = columns[c];
+            if (c > 0) ops.push(`${x} ${rowBottomY} m ${x} ${curY} l S`);
+            const lines = cellLines[c];
+            for (let l = 0; l < lines.length; l++) {
+              const text = lines[l];
+              const yPos = curY - rowPadY - (l + 0.8) * lineH;
+              const textX = col.align === 'right'
+                ? Math.max(x + 3, x + col.width - 4 - text.length * 3.85)
+                : (x + 4);
+              ops.push('BT', c === 1 ? '/F2 7.2 Tf 0.14 0.22 0.72 rg' : '/F1 7.2 Tf 0.15 0.19 0.26 rg',
+                `${textX.toFixed(1)} ${yPos.toFixed(1)} Td (${pdfEscape(text)}) Tj`, 'ET');
+            }
+            x += col.width;
+          }
+          ops.push('Q'); curY = rowBottomY;
+        });
+      });
+
+      flushPage();
+
+      const objects = [];
+      const addObj = (body) => { objects.push(body); return objects.length; };
+      const catalogId = addObj(''), pagesId = addObj('');
+      const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+      const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+      const pageIds = pages.map(streamStr => {
+        const contentId = addObj(`<< /Length ${streamStr.length} >>\nstream\n${streamStr}\nendstream`);
+        return addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+      });
+      objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+      objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+      let pdf = '%PDF-1.4\n'; const offsets = [0];
+      for (let i = 0; i < objects.length; i++) { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`; }
+      const xrefPos = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objects.length; i++) pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    function generateAllScansMISPDF() {
+      const scans = getSavedScans();
+      const tradeSaved = getSavedTradeFilters();
+      if (!scans.length && !tradeSaved.length) {
+        showToast('No saved scans or trade filters to include in MIS PDF');
+        return;
+      }
+
+      const stockBySym = new Map(STOCKS.map(s => [s.symbol, s]));
+      const allSymbols = new Set([...STOCKS.map(s => s.symbol), ...Object.keys(FUNDAMENTALS)]);
+      const sections = [];
+
+      const toTradeRow = (symbol, stock) => {
+        const valMeta = getValuationActionForSymbol(symbol);
+        const fund = FUNDAMENTALS[symbol];
+        const qMetrics = stock ? computeQuantMetrics(stock) : null;
+        return {
+          symbol,
+          action: valMeta.action,
+          marketCap: fund?.marketCap || 0,
+          tradedValue: stock ? (Number(stock.close || 0) * Number(stock.volume || 0)) : 0,
+          pitPE: valMeta.pitPE || 0,
+          ttcPE: valMeta.ttcPE || 0,
+          pitPrice: valMeta.pitPrice || 0,
+          ttcPrice: valMeta.ttcPrice || 0,
+          drift: qMetrics ? qMetrics.drift : null,
+          volatility: VOLATILITY[symbol]?.volatility ?? null,
+          z: qMetrics ? qMetrics.z : null,
+        };
+      };
+
+      scans.forEach(s => {
+        const mode = s.matchMode || 'all';
+        const seg = s.segment || 'Cash';
+        const active = (s.filters || []).filter(f => f.enabled !== false);
+        const matches = STOCKS.filter(st =>
+          st.segments.includes(seg) &&
+          (!active.length || (mode === 'all' ? active.every(f => evalFilter(st, f)) : active.some(f => evalFilter(st, f))))
+        ).map(st => toTradeRow(st.symbol, st));
+        sections.push({
+          heading: `${s.title}  [Technical Scan — ${matches.length} match${matches.length === 1 ? '' : 'es'}]`,
+          logic: formatSavedScanCriteria(s, 'screener'),
+          rows: matches.slice(0, 200).map((r, idx) => formatTradeRowForPDF(r, idx)),
+        });
+      });
+
+      tradeSaved.forEach(t => {
+        const mode = t.matchMode || 'all';
+        const seg = t.segment || 'Cash';
+        const activeTech = (t.filters || []).filter(f => f.enabled !== false);
+        const allowedActions = new Set(t.actions || TRADE_ACTION_OPTIONS);
+        const matches = [];
+        for (const sym of allSymbols) {
+          const st = stockBySym.get(sym) || null;
+          if (!(st ? st.segments : ['Cash']).includes(seg)) continue;
+          const valMeta = getValuationActionForSymbol(sym);
+          if (!allowedActions.has(valMeta.action)) continue;
+          if (activeTech.length) {
+            if (!st) continue;
+            const pass = mode === 'all' ? activeTech.every(f => evalFilter(st, f)) : activeTech.some(f => evalFilter(st, f));
+            if (!pass) continue;
+          }
+          matches.push(toTradeRow(sym, st));
+        }
+        sections.push({
+          heading: `${t.title}  [Trade Filter — ${matches.length} match${matches.length === 1 ? '' : 'es'}]`,
+          logic: formatSavedScanCriteria(t, 'trade'),
+          rows: matches.slice(0, 200).map((r, idx) => formatTradeRowForPDF(r, idx)),
+        });
+      });
+
+      const bhavDate = latestUploadedDate || 'No EOD Uploaded';
+      const blob = buildMultiSectionTablePDFBlob({
+        title: `ScanNSE MIS Report — All Saved Scans  |  EOD: ${bhavDate}`,
+        subtitle: `Saved Tech Scans: ${scans.length}   |   Saved Trade Filters: ${tradeSaved.length}   |   Generated: ${formatUploadTimestamp(new Date())}`,
+        columns: buildTradeColumns(),
+        sections,
+      });
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `scannse_MIS_all_scans_${latestUploadedDate || 'no_bhavcopy'}.pdf`;
+      a.click();
+      showToast(`Generated MIS PDF (${scans.length + tradeSaved.length} saved scan(s))`);
+    }
+
+    // --- Navigation & Saved Scans ---
     function switchTab(tab) {
-      ['screener','explore','myscans','fundamentals','valuation','trade','admin'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+      ['quant','screener','fundamentals','valuation','trade','backtest','myscans','admin'].forEach(t => {
+        const el = document.getElementById(`view-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
       document.querySelectorAll('.nav-tab').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.classList.toggle('border-indigo-600', active); btn.classList.toggle('text-indigo-600', active);
         btn.classList.toggle('border-transparent', !active); btn.classList.toggle('text-slate-600', !active);
       });
+      if (tab === 'quant') runQuantScan();
       if (tab === 'myscans') renderMyScans();
       if (tab === 'fundamentals') renderFundamentalsView();
       if (tab === 'valuation') renderValuationSection();
       if (tab === 'trade') runTradeFilter();
+      if (tab === 'backtest') { populateBacktestDateSelect(); populateBacktestSavedSelect(); runBacktest(); }
       if (tab === 'admin') { renderBhavcopyCalendar(); updateMappingMetaLabel(); }
     }
-    function renderExplore() {
-      document.getElementById('view-explore').innerHTML = PRESET_SCANS.map((p, i) => `
-        <div onclick="applyPreset(${i})" class="bg-white border rounded-xl p-5 hover:border-indigo-400 cursor-pointer space-y-2">
-          <div class="font-bold text-slate-900">${p.title}</div>
-          <div class="text-xs text-slate-500">${formatSavedScanCriteria(p, 'screener')}</div>
-          <div class="text-xs text-indigo-600 font-semibold">Load &amp; Run →</div>
-        </div>
-      `).join('');
-    }
-    function applyPreset(i) { const p = PRESET_SCANS[i]; filters = p.filters.map(f => ({...f, id: nextFilterId++})); document.getElementById('segment-select').value = p.segment; renderFilters(); switchTab('screener'); runScan(); }
 
     let saveModalKind = 'screener';
     let editingSavedRef = null;
@@ -1994,7 +3146,6 @@
         filters: filters.map(({ id, ...rest }) => rest),
       };
     }
-
     function openSaveModal(kind = 'screener', editIndex = null) {
       saveModalKind = kind;
       editingSavedRef = (editIndex !== null && editIndex >= 0) ? { kind, index: editIndex } : null;
@@ -2004,18 +3155,14 @@
         : (kind === 'trade' ? 'Save Trade Filter' : 'Save Scan');
       const inputEl = document.getElementById('save-scan-name');
       inputEl.placeholder = kind === 'trade' ? 'Trade filter name' : 'Scan name';
-
       if (isEdit) {
         const list = kind === 'trade' ? getSavedTradeFilters() : getSavedScans();
         const existing = list[editIndex];
         inputEl.value = existing?.title || '';
-        document.getElementById('save-scan-preview').textContent = existing
-          ? `Criteria: ${formatSavedScanCriteria(existing, kind)}`
-          : '';
+        document.getElementById('save-scan-preview').textContent = existing ? `Criteria: ${formatSavedScanCriteria(existing, kind)}` : '';
       } else {
         inputEl.value = '';
-        const draft = buildCurrentDraftPayload(kind);
-        document.getElementById('save-scan-preview').textContent = `Criteria: ${formatSavedScanCriteria(draft, kind)}`;
+        document.getElementById('save-scan-preview').textContent = `Criteria: ${formatSavedScanCriteria(buildCurrentDraftPayload(kind), kind)}`;
       }
       document.getElementById('save-modal').classList.remove('hidden');
     }
@@ -2024,24 +3171,17 @@
       const name = document.getElementById('save-scan-name').value.trim(); if (!name) return;
       if (saveModalKind === 'trade') {
         const list = getSavedTradeFilters();
-        if (editingSavedRef && editingSavedRef.kind === 'trade' && list[editingSavedRef.index]) {
-          list[editingSavedRef.index] = { ...list[editingSavedRef.index], title: name };
-        } else {
-          list.unshift({ title: name, ...buildCurrentDraftPayload('trade') });
-        }
+        if (editingSavedRef && editingSavedRef.kind === 'trade' && list[editingSavedRef.index]) list[editingSavedRef.index] = { ...list[editingSavedRef.index], title: name };
+        else list.unshift({ title: name, ...buildCurrentDraftPayload('trade') });
         try { localStorage.setItem(TRADE_FILTERS_KEY, JSON.stringify(list)); } catch (_) {}
       } else {
         const list = getSavedScans();
-        if (editingSavedRef && editingSavedRef.kind === 'screener' && list[editingSavedRef.index]) {
-          list[editingSavedRef.index] = { ...list[editingSavedRef.index], title: name };
-        } else {
-          list.unshift({ title: name, ...buildCurrentDraftPayload('screener') });
-        }
+        if (editingSavedRef && editingSavedRef.kind === 'screener' && list[editingSavedRef.index]) list[editingSavedRef.index] = { ...list[editingSavedRef.index], title: name };
+        else list.unshift({ title: name, ...buildCurrentDraftPayload('screener') });
         try { localStorage.setItem(SCANS_KEY, JSON.stringify(list)); } catch (_) {}
       }
-      updateScansBadge(); renderMyScans(); closeSaveModal(); showToast('Saved');
+      updateScansBadge(); populateBacktestSavedSelect(); renderMyScans(); closeSaveModal(); showToast('Saved');
     }
-
     function editSavedTradeFilter(i) {
       const t = getSavedTradeFilters()[i]; if (!t) return;
       tradeFilters = (t.filters || []).map(f => ({ ...f, id: nextTradeFilterId++ }));
@@ -2059,7 +3199,6 @@
       renderFilters(); switchTab('screener'); runScan();
       openSaveModal('screener', i);
     }
-
     function renderMyScans() {
       const scans = getSavedScans(), tradeSaved = getSavedTradeFilters();
       updateScansBadge();
@@ -2095,8 +3234,8 @@
       ];
       document.getElementById('myscans-container').innerHTML = cards.length ? cards.join('') : '<p class="text-sm text-slate-500">No saved scans or trade filters yet.</p>';
     }
-    function deleteSavedScan(i) { const list = getSavedScans(); list.splice(i, 1); try { localStorage.setItem(SCANS_KEY, JSON.stringify(list)); } catch (_) {} renderMyScans(); }
-    function deleteSavedTradeFilter(i) { const list = getSavedTradeFilters(); list.splice(i, 1); try { localStorage.setItem(TRADE_FILTERS_KEY, JSON.stringify(list)); } catch (_) {} renderMyScans(); }
+    function deleteSavedScan(i) { const list = getSavedScans(); list.splice(i, 1); try { localStorage.setItem(SCANS_KEY, JSON.stringify(list)); } catch (_) {} populateBacktestSavedSelect(); renderMyScans(); }
+    function deleteSavedTradeFilter(i) { const list = getSavedTradeFilters(); list.splice(i, 1); try { localStorage.setItem(TRADE_FILTERS_KEY, JSON.stringify(list)); } catch (_) {} populateBacktestSavedSelect(); renderMyScans(); }
     function loadSavedTradeFilter(i) {
       const t = getSavedTradeFilters()[i]; if (!t) return;
       tradeFilters = (t.filters || []).map(f => ({ ...f, id: nextTradeFilterId++ }));
@@ -2113,150 +3252,96 @@
       renderFilters(); switchTab('screener'); runScan();
     }
 
-    // --- Modal Statements & Japanese Candlestick Chart (SMA 20 & SMA 200) ---
+    // --- Modal Statements & Candlestick Chart ---
     function renderStatementTable(block, title) {
       if (!block || !block.rows || !block.rows.length) return `<p class="text-sm text-slate-500">No ${title} data available for this symbol. Upload its Screener.in .xlsx file in Admin Console.</p>`;
       return `<table class="w-full text-xs border-collapse border border-slate-200"><thead><tr class="bg-slate-100 text-slate-700"><th class="px-3 py-2 text-left border border-slate-200 sticky left-0 bg-slate-100">Line Item</th>${block.periods.map(p => `<th class="px-3 py-2 text-right border border-slate-200 whitespace-nowrap">${p}</th>`).join('')}</tr></thead><tbody>${block.rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-3 py-2 font-semibold text-slate-800 border border-slate-200 sticky left-0 bg-white whitespace-nowrap">${r.label}</td>${r.values.map(v => `<td class="px-3 py-2 text-right border border-slate-200 tabular-nums">${v ? v.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     }
-
     function drawCandlestickChart(stock) {
       const canvas = document.getElementById('stock-chart-canvas');
       if (!canvas || !stock || !stock.bars || !stock.bars.length) return;
-
       const rect = canvas.getBoundingClientRect();
       const cssW = rect.width || canvas.parentElement?.clientWidth || 700;
       const cssH = rect.height || 288;
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-
+      canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
       const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cssW, cssH);
 
       const allBars = stock.bars;
       const closes = allBars.map(b => b.close);
       const sma20Full = closes.map((_, i) => i >= 19 ? smaAt(closes, i, 20) : null);
       const sma200Full = closes.map((_, i) => i >= 199 ? smaAt(closes, i, 200) : null);
+      const emaFull = computeEmaWithSmoothing(allBars, colPeriods.emaSource, colPeriods.emaPeriod).ema;
 
       const displayCount = Math.min(allBars.length, 120);
       const startIdx = allBars.length - displayCount;
       const bars = allBars.slice(startIdx);
       const sma20 = sma20Full.slice(startIdx);
       const sma200 = sma200Full.slice(startIdx);
+      const emaLine = emaFull.slice(startIdx);
 
       const pad = { top: 28, right: 62, bottom: 24, left: 10 };
       const plotW = Math.max(10, cssW - pad.left - pad.right);
       const plotH = Math.max(10, cssH - pad.top - pad.bottom);
-
-      let minP = Infinity;
-      let maxP = -Infinity;
+      let minP = Infinity, maxP = -Infinity;
       for (let i = 0; i < bars.length; i++) {
         const b = bars[i];
-        if (b.low < minP) minP = b.low;
-        if (b.high > maxP) maxP = b.high;
-        if (sma20[i] != null) {
-          if (sma20[i] < minP) minP = sma20[i];
-          if (sma20[i] > maxP) maxP = sma20[i];
-        }
-        if (sma200[i] != null) {
-          if (sma200[i] < minP) minP = sma200[i];
-          if (sma200[i] > maxP) maxP = sma200[i];
-        }
+        minP = Math.min(minP, b.low); maxP = Math.max(maxP, b.high);
+        if (sma20[i] != null) { minP = Math.min(minP, sma20[i]); maxP = Math.max(maxP, sma20[i]); }
+        if (sma200[i] != null) { minP = Math.min(minP, sma200[i]); maxP = Math.max(maxP, sma200[i]); }
+        if (emaLine[i] != null) { minP = Math.min(minP, emaLine[i]); maxP = Math.max(maxP, emaLine[i]); }
       }
       if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return;
       const rangePad = Math.max((maxP - minP) * 0.06, 0.5);
-      minP -= rangePad;
-      maxP += rangePad;
+      minP -= rangePad; maxP += rangePad;
       const span = Math.max(maxP - minP, 1);
-
       const stepX = plotW / Math.max(bars.length, 1);
       const xAt = (i) => pad.left + i * stepX + stepX / 2;
       const yAt = (price) => pad.top + ((maxP - price) / span) * plotH;
 
       ctx.font = '11px Inter, ui-sans-serif, system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      const gridLines = 5;
-      for (let g = 0; g <= gridLines; g++) {
-        const price = minP + (span * g) / gridLines;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      for (let g = 0; g <= 5; g++) {
+        const price = minP + (span * g) / 5;
         const y = yAt(price);
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(cssW - pad.right, y);
-        ctx.stroke();
-
-        ctx.fillStyle = '#64748b';
-        ctx.fillText('₹' + price.toFixed(1), cssW - pad.right + 6, y);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(cssW - pad.right, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.fillText('₹' + price.toFixed(1), cssW - pad.right + 6, y);
       }
-
       const bodyW = Math.max(2, Math.min(10, stepX * 0.65));
       for (let i = 0; i < bars.length; i++) {
-        const b = bars[i];
-        const x = xAt(i);
-        const isUp = b.close >= b.open;
-        const color = isUp ? '#059669' : '#e11d48';
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, yAt(b.high));
-        ctx.lineTo(x, yAt(b.low));
-        ctx.stroke();
-
-        const yOpen = yAt(b.open);
-        const yClose = yAt(b.close);
-        const bodyTop = Math.min(yOpen, yClose);
-        const bodyH = Math.max(1.2, Math.abs(yClose - yOpen));
-        ctx.fillStyle = color;
-        ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyH);
+        const b = bars[i], x = xAt(i), color = b.close >= b.open ? '#059669' : '#e11d48';
+        ctx.strokeStyle = color; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, yAt(b.high)); ctx.lineTo(x, yAt(b.low)); ctx.stroke();
+        const yOpen = yAt(b.open), yClose = yAt(b.close);
+        ctx.fillStyle = color; ctx.fillRect(x - bodyW / 2, Math.min(yOpen, yClose), bodyW, Math.max(1.2, Math.abs(yClose - yOpen)));
       }
-
-      function drawSmaLine(series, color) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.75;
-        ctx.beginPath();
+      function drawLine(series, color) {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.75; ctx.beginPath();
         let started = false;
         for (let i = 0; i < series.length; i++) {
           if (series[i] == null) { started = false; continue; }
-          const x = xAt(i);
-          const y = yAt(series[i]);
-          if (!started) { ctx.moveTo(x, y); started = true; }
-          else ctx.lineTo(x, y);
+          const x = xAt(i), y = yAt(series[i]);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
+      drawLine(sma20, '#2563eb');
+      drawLine(sma200, '#f59e0b');
+      drawLine(emaLine, '#7c3aed');
 
-      drawSmaLine(sma20, '#2563eb');
-      drawSmaLine(sma200, '#f59e0b');
-
-      ctx.fillStyle = '#64748b';
-      ctx.textBaseline = 'top';
-      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
       ctx.fillText(bars[0].date, pad.left, cssH - pad.bottom + 6);
-      if (bars.length > 2) {
-        ctx.textAlign = 'center';
-        const mid = Math.floor(bars.length / 2);
-        ctx.fillText(bars[mid].date, xAt(mid), cssH - pad.bottom + 6);
-      }
-      ctx.textAlign = 'right';
-      ctx.fillText(bars[bars.length - 1].date, cssW - pad.right, cssH - pad.bottom + 6);
+      if (bars.length > 2) { ctx.textAlign = 'center'; const mid = Math.floor(bars.length / 2); ctx.fillText(bars[mid].date, xAt(mid), cssH - pad.bottom + 6); }
+      ctx.textAlign = 'right'; ctx.fillText(bars[bars.length - 1].date, cssW - pad.right, cssH - pad.bottom + 6);
 
-      const lastSma20 = sma20.at(-1);
-      const lastSma200 = sma200.at(-1);
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.font = '600 11px Inter, ui-sans-serif, system-ui, sans-serif';
-
-      ctx.fillStyle = '#2563eb';
-      ctx.fillText(`SMA 20: ${lastSma20 != null ? '₹' + lastSma20.toFixed(2) : 'Need 20d'}`, pad.left + 4, 14);
-
-      ctx.fillStyle = '#d97706';
-      ctx.fillText(`SMA 200: ${lastSma200 != null ? '₹' + lastSma200.toFixed(2) : 'Need 200d'}`, pad.left + 135, 14);
+      const srcLabel = (EMA_SOURCES.find(s => s.key === colPeriods.emaSource)?.label) || 'Close';
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '600 11px Inter, ui-sans-serif, system-ui, sans-serif';
+      ctx.fillStyle = '#2563eb'; ctx.fillText(`SMA 20: ${sma20.at(-1) != null ? '₹' + sma20.at(-1).toFixed(2) : 'Need 20d'}`, pad.left + 4, 14);
+      ctx.fillStyle = '#d97706'; ctx.fillText(`SMA 200: ${sma200.at(-1) != null ? '₹' + sma200.at(-1).toFixed(2) : 'Need 200d'}`, pad.left + 135, 14);
+      ctx.fillStyle = '#7c3aed'; ctx.fillText(`EMA(${srcLabel}, ${colPeriods.emaPeriod}): ${emaLine.at(-1) != null ? '₹' + emaLine.at(-1).toFixed(2) : 'Need ' + colPeriods.emaPeriod + 'd'}`, pad.left + 275, 14);
     }
-
     function switchModalTab(tab) {
       ['overview','pnl','quarters','bs','cf','valuation'].forEach(t => document.getElementById(`mtab-${t}`).classList.toggle('hidden', t !== tab));
       document.querySelectorAll('.mtab').forEach(btn => {
@@ -2265,74 +3350,103 @@
         btn.classList.toggle('border-transparent', !active); btn.classList.toggle('text-slate-600', !active);
       });
       if (tab === 'overview' && activeModalSymbol) {
-        const s = STOCKS.find(x => x.symbol === activeModalSymbol);
+        const s = activeModalStockOverride || STOCKS.find(x => x.symbol === activeModalSymbol);
         if (s) requestAnimationFrame(() => drawCandlestickChart(s));
       }
     }
-
-    function openChartModal(symbol) {
+    function openChartModal(symbol, stockOverride = null) {
       activeModalSymbol = symbol;
-      const s = STOCKS.find(x => x.symbol === symbol), f = FUNDAMENTALS[symbol];
+      activeModalStockOverride = stockOverride;
+      const s = stockOverride || STOCKS.find(x => x.symbol === symbol), f = FUNDAMENTALS[symbol];
       if (!s && !f) return;
+      const isBt = !!stockOverride;
+      const activeCache = isBt ? btIndicatorCache : indicatorCache;
+
       document.getElementById('modal-symbol').textContent = f?.name ? `${symbol} — ${f.name}` : symbol;
       document.getElementById('modal-price').textContent = s ? `₹${s.close}` : (f?.cmp ? `₹${f.cmp}` : '');
+      const asOfBadge = document.getElementById('modal-asof-badge');
+      if (asOfBadge) {
+        if (isBt && s?.lastDate) {
+          asOfBadge.textContent = `As of ${s.lastDate}`;
+          asOfBadge.classList.remove('hidden');
+        } else {
+          asOfBadge.classList.add('hidden');
+        }
+      }
+
       const statsEl = document.getElementById('modal-stats'), canvas = document.getElementById('stock-chart-canvas');
       if (s) {
         canvas.classList.remove('hidden');
+        const srcLabel = (EMA_SOURCES.find(x => x.key === colPeriods.emaSource)?.label) || 'Close';
         statsEl.innerHTML = [
-          [`RSI(${colPeriods.rsi})`, getDynamicMetric(s, 'rsi', colPeriods.rsi).cur],
-          [`SMA(${colPeriods.sma1})`, getDynamicMetric(s, 'sma', colPeriods.sma1).cur],
-          [`SMA(${colPeriods.sma2})`, getDynamicMetric(s, 'sma', colPeriods.sma2).cur],
+          [`RSI(${colPeriods.rsi})`, getDynamicMetric(s, 'rsi', colPeriods.rsi, 'close', activeCache).cur],
+          [`SMA(${colPeriods.sma1})`, getDynamicMetric(s, 'sma', colPeriods.sma1, 'close', activeCache).cur],
+          [`SMA(${colPeriods.sma2})`, getDynamicMetric(s, 'sma', colPeriods.sma2, 'close', activeCache).cur],
+          [`EMA(${srcLabel}, ${colPeriods.emaPeriod})`, getDynamicMetric(s, 'ema', colPeriods.emaPeriod, colPeriods.emaSource, activeCache).cur],
           ['Delivery %', `${s.delivPer}%`]
         ].map(([k, v]) => `<div class="bg-slate-50 border rounded-lg p-2"><div class="text-slate-500">${k}</div><div class="font-semibold">${v}</div></div>`).join('');
-      } else {
-        canvas.classList.add('hidden');
-        statsEl.innerHTML = '';
-      }
+      } else { canvas.classList.add('hidden'); statsEl.innerHTML = ''; }
       const fundBox = document.getElementById('modal-fund-box');
       if (f) {
-        const val = computeMySheetValuation(f, parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3, document.getElementById('val-auto-pe')?.checked ?? true);
+        const val = computeMySheetValuation(f, parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3, document.getElementById('val-auto-pe')?.checked ?? true, isBt ? s : null);
         fundBox.classList.remove('hidden');
         document.getElementById('modal-fund-grid').innerHTML = [
           ['Mkt Cap (Cr)', f.marketCap ? f.marketCap.toLocaleString('en-IN') : '-'],
           ['Implied P/E', val.pitPE ? val.pitPE.toFixed(2) : '-'],
           ['TTC P/E', val.ttcPE ? val.ttcPE.toFixed(2) : '-'],
           ['ROE', f.roe ? f.roe.toFixed(1) + '%' : '-'],
-          ['Debt/Eq', f.debtToEq ? f.debtToEq.toFixed(2) : '-']
-        ].map(([k, v]) => `<div class="bg-indigo-50/50 border border-indigo-100 rounded-lg p-2"><div class="text-slate-500">${k}</div><div class="font-semibold">${v}</div></div>`).join('');
-      } else {
-        fundBox.classList.add('hidden');
-      }
+          ['Debt / Eq', f.debtToEq ? f.debtToEq.toFixed(2) : '-'],
+          ['Action (P16)', val.action],
+          ['Uploaded On', f.uploadedAt ? formatUploadTimestamp(f.uploadedAt) : '-']
+        ].map(([k, v]) => `<div class="bg-indigo-50/50 border border-indigo-100 rounded-lg p-2"><div class="text-slate-500">${k}</div><div class="font-semibold text-indigo-900">${v}</div></div>`).join('');
+      } else fundBox.classList.add('hidden');
       const st = f?.statements || {};
       document.getElementById('mtab-pnl').innerHTML = renderStatementTable(st.pnl, 'Profit & Loss');
       document.getElementById('mtab-quarters').innerHTML = renderStatementTable(st.quarters, 'Quarters');
       document.getElementById('mtab-bs').innerHTML = renderStatementTable(st.balanceSheet, 'Balance Sheet');
       document.getElementById('mtab-cf').innerHTML = renderStatementTable(st.cashFlow, 'Cash Flow');
-      document.getElementById('mtab-valuation').innerHTML = renderValuationHTML(f, parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3, document.getElementById('val-auto-pe')?.checked ?? true);
-
+      const fallbackPE = parseFloat(document.getElementById('val-pit-pe')?.value) || 12.3;
+      const autoImplyPE = document.getElementById('val-auto-pe')?.checked ?? true;
+      document.getElementById('mtab-valuation').innerHTML = renderValuationHTML(f, fallbackPE, autoImplyPE, isBt ? s : null);
       switchModalTab('overview');
       document.getElementById('chart-modal').classList.remove('hidden');
       if (s) requestAnimationFrame(() => drawCandlestickChart(s));
     }
+    function closeChartModal() {
+      activeModalSymbol = null;
+      activeModalStockOverride = null;
+      document.getElementById('chart-modal').classList.add('hidden');
+    }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 2600); }
 
-    function closeChartModal() { document.getElementById('chart-modal').classList.add('hidden'); }
-    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2800); }
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      renderFilters(); renderTradeActionOptions(); renderTradeFilters(); renderExplore(); loadSymbolMappings();
+    (async function init() {
+      loadSymbolMappings();
+      renderFilters();
+      renderFundActionOptions();
+      renderTradeActionOptions();
+      renderTradeFilters();
+      renderBacktestActionOptions();
+      renderBacktestFilters();
+      updateScansBadge();
+      updateTradeBhavcopyHeader();
+      renderBhavcopyCalendar();
       await loadFundamentals();
-      renderFundamentalsView(); renderValuationSection(); runTradeFilter();
-      renderBhavcopyCalendar(); updateScansBadge(); updateTradeBhavcopyHeader();
+      await loadVolatility();
       try {
-        const existing = await loadAllSymbolsFromDB();
-        if (existing.length) {
-          existing.forEach(item => memoryBarsMap.set(item.symbol, item.bars || []));
+        const stored = await loadAllSymbolsFromDB();
+        if (stored.length) {
+          stored.forEach(item => memoryBarsMap.set(item.symbol, item.bars || []));
           rebuildStocksFromMap(memoryBarsMap, true);
           rebuildCalendarDateIndex(memoryBarsMap);
-          renderFundamentalsView(); renderValuationSection(); runTradeFilter();
         }
       } catch (_) {}
-    });
+      populateBacktestDateSelect();
+      populateBacktestSavedSelect();
+      renderFundamentalsView();
+      renderValuationSection();
+      runQuantScan();
+      runTradeFilter();
+    })();
   </script>
 </body>
 </html>
